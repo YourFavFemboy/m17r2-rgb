@@ -1,0 +1,3416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>m17 R2 RGB — Alienware Lighting Controller</title>
+  <style>
+    /* =========================================================================
+       OLED DARK + MATERIAL 3 TONALSPOT DESIGN SYSTEM
+       3-Step Surface Ladder: #000000 -> #0e0f12 -> #181b22
+       Zero external CDNs · Zero images · Single consolidated token layer
+       ========================================================================= */
+    :root {
+      --accent: #8ec5cc;
+      --on-accent: #082428;
+      --accent-container: #1b3135;
+      --on-accent-container: #cfecef;
+      --accent-border: rgba(142, 197, 204, 0.34);
+      --accent-rgb: 142, 197, 204;
+
+      --bg-canvas: #000000;
+      --bg-chrome: #060709;
+      --bg-card: #0e0f12;
+      --bg-well: #181b22;
+      --bg-well-hover: #21252f;
+      --border-card: rgba(255, 255, 255, 0.065);
+      --border-well: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --text: #eef0f4;
+      --text-sec: #9aa1ae;
+      --text-muted: #7e8592;
+      --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+
+      --ok: #88cba0;
+      --ok-bg: #13251a;
+      --ok-bd: rgba(136, 203, 160, 0.28);
+      --warn: #e0be78;
+      --warn-bg: #261f11;
+      --warn-bd: rgba(224, 190, 120, 0.30);
+      --err: #e09193;
+      --err-bg: #291517;
+      --err-bd: rgba(224, 145, 147, 0.30);
+
+      --r-card: 14px;
+      --r-sub: 10px;
+      --r-input: 8px;
+      --r-pill: 8px;
+      --sidebar-w: 232px;
+      --topbar-h: 58px;
+      --ease-desk: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #262a34; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #373d4c; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .m3-switch input:focus-visible + .m3-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       APP SHELL
+       ========================================================================= */
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      grid-template-rows: var(--topbar-h) 1fr;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg-canvas);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      grid-row: 1 / -1;
+      background: var(--bg-chrome);
+      border-right: 1px solid var(--border-card);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px 14px;
+      gap: 16px;
+      z-index: 30;
+    }
+    .brand {
+      padding: 2px 10px 14px;
+      border-bottom: 1px solid var(--border-card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .conn-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 6px rgba(136, 203, 160, 0.45); }
+    .dot.err { background: var(--err); }
+
+    .nav-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-indicator {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 40px;
+      border-radius: var(--r-pill);
+      background: var(--bg-well);
+      box-shadow: inset 3px 0 0 var(--accent);
+      transition: transform 220ms var(--ease-desk), box-shadow 180ms ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .nav-item {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font: 600 13px var(--font);
+      height: 40px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      text-align: left;
+      transition: color 140ms ease, background 140ms ease;
+    }
+    .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .nav-item:hover:not(.active) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.035);
+    }
+    .nav-item.active { color: var(--text); }
+
+    .sidebar-foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-card);
+    }
+    .flash-btn {
+      width: 100%;
+      justify-content: space-between;
+      padding: 9px 13px;
+    }
+    .unsaved-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 6px rgba(224, 190, 120, 0.55);
+      flex-shrink: 0;
+    }
+    .stealth-btn { width: 100%; justify-content: center; }
+    .stealth-btn.active {
+      background: var(--err-bg);
+      color: var(--err);
+      border-color: var(--err-bd);
+    }
+    .foot-icon-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .foot-hint {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-align: center;
+      padding-top: 2px;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 24px;
+      background: var(--bg-chrome);
+      border-bottom: 1px solid var(--border-card);
+      z-index: 25;
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    /* Accent Popover */
+    .accent-popover {
+      position: fixed;
+      left: 14px;
+      bottom: 66px;
+      width: 268px;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.9);
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: popUp 140ms var(--ease-desk);
+    }
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tonal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tonal-opt {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-well);
+      background: var(--bg-well);
+      color: var(--text-sec);
+      font: 600 11.5px var(--font);
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .tonal-opt:hover { background: var(--bg-well-hover); color: var(--text); }
+    .tonal-opt.active {
+      background: var(--accent-container);
+      border-color: var(--accent-border);
+      color: var(--on-accent-container);
+    }
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    /* Slide Viewport */
+    .viewport {
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+      background: var(--bg-canvas);
+    }
+    .page-pane {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 26px 72px;
+      background: var(--bg-canvas);
+      transform: translate3d(100%, 0, 0);
+      visibility: hidden;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    .page-pane.active {
+      transform: translate3d(0, 0, 0);
+      visibility: visible;
+      z-index: 2;
+    }
+    .page-pane.sliding {
+      visibility: visible;
+      transition: transform 230ms var(--ease-desk);
+      z-index: 3;
+    }
+    .page-pane.sliding-under {
+      visibility: visible;
+      transition: transform 230ms var(--ease-desk);
+      z-index: 2;
+    }
+    .page-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================================================
+       CARDS, BUTTONS, BADGES, INPUTS
+       ========================================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-card);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .well {
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      border-radius: var(--r-sub);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; }
+    .caption { margin: 0; font-size: 12px; color: var(--text-sec); line-height: 1.45; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--r-input);
+      border: 1px solid var(--border-well);
+      background: var(--bg-well);
+      color: var(--text);
+      font: 600 12.5px var(--font);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, transform 80ms ease, filter 120ms ease;
+    }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn:hover:not(:disabled) { background: var(--bg-well-hover); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.42; cursor: default; }
+    .btn.sm { padding: 6px 12px; font-size: 12px; }
+    .btn.xs { padding: 4px 10px; min-height: 28px; font-size: 11px; border-radius: var(--r-pill); }
+
+    .btn.primary { background: var(--text); color: #000; border-color: transparent; }
+    .btn.primary:hover:not(:disabled) { filter: brightness(0.92); background: var(--text); }
+    .btn.tonal { background: var(--bg-well); color: var(--text); border-color: var(--border-strong); }
+    .btn.tonal:hover:not(:disabled) { background: var(--bg-well-hover); }
+    .btn.danger { background: var(--err-bg); color: var(--err); border-color: var(--err-bd); }
+    .btn.danger:hover:not(:disabled) { filter: brightness(1.12); background: var(--err-bg); }
+    .btn.ghost { background: transparent; border-color: var(--border-well); color: var(--text-sec); }
+    .btn.ghost:hover:not(:disabled) { background: var(--bg-well); color: var(--text); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .badge.tonal { background: var(--accent-container); color: var(--on-accent-container); border-color: var(--accent-border); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-bd); }
+    .badge.err { background: var(--err-bg); color: var(--err); border-color: var(--err-bd); }
+
+    .note {
+      padding: 10px 14px;
+      border-radius: var(--r-input);
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      color: var(--text-sec);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .note.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: #edd7a1; }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font: 600 12px var(--font);
+      padding: 5px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: var(--accent-container); color: var(--on-accent-container); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--r-input);
+      border: 1px solid var(--border-well);
+      background: var(--bg-well);
+      color: var(--text);
+      font: 500 12.5px var(--font);
+      color-scheme: dark;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accent); }
+    optgroup { background: var(--bg-card); color: var(--accent); font-weight: 700; }
+    option { background: var(--bg-card); color: var(--text); }
+
+    .color-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 11px 4px 5px;
+      border-radius: var(--r-input);
+      border: 1px solid var(--border-well);
+      background: var(--bg-well);
+      transition: border-color 140ms ease;
+    }
+    .color-pill:hover { border-color: var(--border-strong); }
+    .color-pill input[type="color"] {
+      width: 28px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .color-pill span { font: 600 12px var(--mono); color: var(--text); }
+
+    .pk-swatches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pk-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 90ms ease, border-color 120ms ease;
+    }
+    .pk-swatch:hover { transform: scale(1.12); border-color: #fff; }
+    .pk-swatch.active { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px var(--accent); }
+
+    /* M3 Switch */
+    .m3-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .m3-switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .m3-track {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: #282d38;
+      border: 1px solid var(--border-well);
+      transition: background 150ms ease, border-color 150ms ease;
+      flex-shrink: 0;
+    }
+    .m3-thumb {
+      position: absolute;
+      top: 50%;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-sec);
+      transform: translateY(-50%);
+      transition: left 170ms var(--ease-desk), background 150ms ease;
+    }
+    .m3-switch input:checked + .m3-track { background: var(--accent); border-color: var(--accent); }
+    .m3-switch input:checked + .m3-track .m3-thumb { left: 21px; background: var(--on-accent); }
+
+    /* Sliders */
+    input[type="range"].slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #252a35;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #000000;
+      cursor: pointer;
+    }
+    .slider-val {
+      min-width: 54px;
+      text-align: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-well);
+      color: var(--accent);
+      font: 700 11.5px var(--mono);
+    }
+
+    /* =========================================================================
+       THEMES GALLERY
+       ========================================================================= */
+    .theme-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-card);
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 140ms ease, transform 120ms ease;
+    }
+    .theme-card:hover { border-color: var(--border-strong); }
+    .theme-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .theme-preview {
+      display: block;
+      width: 100%;
+      border: 0;
+      padding: 16px 16px 10px;
+      background: #040507;
+      border-bottom: 1px solid var(--border-card);
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .theme-preview:hover { background: #090b0f; }
+    .theme-preview svg { display: block; width: 100%; }
+    .theme-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+    .theme-meta { color: var(--text-sec); font-size: 12px; }
+    .theme-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+    .theme-actions .btn.danger {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+    .theme-actions .btn.danger:hover {
+      background: var(--err-bg);
+      color: var(--err);
+      border-color: var(--err-bd);
+    }
+
+    /* Automation & Backup Card (extras.js native styling) */
+    .x-rows { display: flex; flex-direction: column; gap: 0; }
+    .x-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 13px 0;
+      border-top: 1px solid var(--border-card);
+    }
+    .x-row.x-col { flex-direction: column; align-items: stretch; }
+    .x-spacer { flex: 1; min-width: 12px; }
+    .x-num { width: 68px; text-align: center; padding: 6px 8px; }
+    .x-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    .x-rules { display: flex; flex-wrap: wrap; gap: 8px; min-height: 22px; align-items: center; }
+    .x-rule-chip:hover { color: var(--err) !important; border-color: var(--err-bd) !important; background: var(--err-bg) !important; }
+
+    /* =========================================================================
+       MATTE-BLACK 103-KEY CANADIAN BILINGUAL KEYBOARD MIRROR
+       ========================================================================= */
+    .kb-shell {
+      background: #030406;
+      border: 1px solid var(--border-well);
+      border-radius: 12px;
+      padding: 18px;
+      user-select: none;
+    }
+    .kb-shell.locked { pointer-events: none; }
+    .kb-shell.paintable { pointer-events: auto; cursor: crosshair; }
+    .kb-board { position: relative; width: 100%; aspect-ratio: 19.35 / 6.32; }
+    .kb-key {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #171a21, #111318);
+      border: 1px solid #232731;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      color: #555c6a;
+      font-weight: 600;
+      line-height: 1.05;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 1px;
+    }
+    .kb-key.sm-r { border-radius: 4px; }
+    .kb-shell.paintable .kb-key:hover {
+      border-color: rgba(255, 255, 255, 0.55) !important;
+      z-index: 2;
+    }
+    .kb-key .k-main { font-size: clamp(7.5px, 0.88vw, 11.5px); letter-spacing: -0.01em; }
+    .kb-key .k-sub { font-size: clamp(5.5px, 0.54vw, 7.5px); opacity: 0.72; margin-top: 1px; }
+    .kb-key svg.k-icon { width: clamp(9px, 1vw, 13px); height: clamp(9px, 1vw, 13px); display: block; }
+    .kb-pinhole {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 6px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: #f2f5fa;
+      box-shadow: 0 0 5px rgba(242, 245, 250, 0.85);
+    }
+    .kb-space {
+      position: absolute;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #13161d, #0c0e13);
+      border: 1px solid #20242e;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kb-space::after {
+      content: "";
+      width: 24%;
+      height: 2px;
+      border-radius: 2px;
+      background: #232833;
+    }
+
+    /* =========================================================================
+       1:1 ALIENWARE m17 R2 LEGEND REAR CHASSIS VISUALIZER
+       ========================================================================= */
+    .chassis-viz {
+      background: radial-gradient(ellipse at 50% 88%, rgba(0, 240, 240, 0.05), #030406 66%);
+      border: 1px solid var(--border-well);
+      border-radius: var(--r-sub);
+      padding: 18px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .chassis-viz svg { width: 100%; max-width: 760px; height: auto; display: block; }
+    .viz-legend {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font: 600 10.5px var(--mono);
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      flex-wrap: wrap;
+    }
+    .viz-legend .viz-ports-note {
+      font-weight: 500;
+      opacity: 0.72;
+      letter-spacing: 0.02em;
+    }
+    .zone-live-bar {
+      height: 4px;
+      width: 100%;
+      border-radius: 999px;
+      background: #232732;
+    }
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 4px 0;
+    }
+    .section-divider::before, .section-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+    }
+    .section-divider span {
+      font: 700 10.5px var(--mono);
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .nvram-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .nvram-card {
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      border-radius: var(--r-sub);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 140ms ease;
+    }
+    .nvram-card.staged { border-color: var(--warn-bd); }
+    .pwr-preview-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    /* Macros */
+    .macro-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--r-card);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .macro-slot { display: flex; flex-direction: column; gap: 6px; }
+    .macro-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 8px; }
+
+    /* Hardware Status Grid in Settings */
+    .hw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .hw-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-well);
+      border-radius: var(--r-input);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hw-chip .hw-line { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+
+    /* Modals & Snackbar */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.80);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 450;
+    }
+    .modal {
+      width: min(820px, 100%);
+      max-height: 90vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92);
+    }
+    .modal.narrow { width: min(560px, 100%); }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-foot {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border-card);
+      background: #0a0b0e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .snackbar {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 190ms var(--ease-desk);
+      z-index: 600;
+    }
+    .snackbar.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .grid-2, .grid-3, .nvram-grid, .x-form, .hw-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      :root { --sidebar-w: 64px; }
+      .sidebar { padding: 12px 8px; overflow-y: auto; }
+      .brand, .nav-item span, .foot-hint, .sidebar .btn span:not(.swatch-dot):not(.unsaved-dot) { display: none; }
+      .nav-item, .sidebar .btn { justify-content: center; padding-inline: 0; }
+      .foot-icon-row { grid-template-columns: 1fr; }
+      .themes-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-row">
+          <span class="brand-title">m17 R2 RGB</span>
+          <span class="brand-sub mono">v2.1</span>
+        </div>
+        <div class="conn-line">
+          <span class="dot ok" id="sb-conn-dot"></span>
+          <span id="sb-conn-text">Checking hardware…</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="nav-list" aria-label="Main navigation">
+        <div class="nav-indicator" id="nav-indicator"></div>
+        <button type="button" class="nav-item active" data-index="0" aria-label="Themes" title="Themes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span>Themes</span>
+        </button>
+        <button type="button" class="nav-item" data-index="1" aria-label="Keyboard" title="Keyboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16h10"/></svg>
+          <span>Keyboard</span>
+        </button>
+        <button type="button" class="nav-item" data-index="2" aria-label="Chassis &amp; Power" title="Chassis &amp; Power">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Chassis &amp; Power</span>
+        </button>
+        <button type="button" class="nav-item" data-index="3" aria-label="Macros" title="Macros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+          <span>Macros</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="btn tonal flash-btn" id="btn-save-flash" aria-label="Save to laptop">
+          <span style="display:inline-flex;align-items:center;gap:7px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Save to Laptop</span>
+          </span>
+          <span class="unsaved-dot hidden" id="unsaved-dot" title="Not saved to laptop"></span>
+        </button>
+
+        <button type="button" class="btn sm stealth-btn" id="btn-stealth" aria-label="Turn lights off">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          <span id="stealth-label">Turn Lights Off</span>
+        </button>
+
+        <div class="foot-icon-row">
+          <button type="button" class="btn sm" id="btn-accent-pop" aria-label="Accent color" title="TonalSpot Accent">
+            <span class="swatch-dot" id="foot-accent-dot" style="background:var(--accent);"></span>
+            <span>Accent</span>
+          </button>
+          <button type="button" class="btn sm" id="btn-open-settings" aria-label="Settings" title="App & Hardware Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </button>
+        </div>
+        <div class="foot-hint mono">Alt+←/→ · Ctrl+Tab · 1–4</div>
+      </div>
+    </aside>
+
+    <!-- ==================== TOPBAR ==================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="ico-grad-top" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00f0f0"/>
+              <stop offset="55%" stop-color="#48b2ff"/>
+              <stop offset="100%" stop-color="#a860ff"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="#0d1016" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+          <rect x="8" y="16" width="48" height="32" rx="16" fill="#05070a" stroke="url(#ico-grad-top)" stroke-width="2.6"/>
+          <path d="M32 20c5.6 0 9.6 3.7 9.6 9.2 0 5.1-3.6 10.7-7.8 14.5-.8.7-1.4 1.1-1.8 1.1s-1-.4-1.8-1.1c-4.2-3.8-7.8-9.4-7.8-14.5 0-5.5 4-9.2 9.6-9.2z" fill="#131924" stroke="url(#ico-grad-top)" stroke-width="1.8"/>
+          <path d="M24.8 31.8c1.4-2.8 3.9-4.5 5.8-4.1-.3 2.5-2.6 4.5-5.8 4.1zm14.4 0c-1.4-2.8-3.9-4.5-5.8-4.1.3 2.5 2.6 4.5 5.8 4.1z" fill="url(#ico-grad-top)"/>
+        </svg>
+        <h1 class="page-title" id="topbar-title">Themes</h1>
+        <span class="badge ok" id="chip-status-badge">No changes</span>
+      </div>
+      <div class="topbar-right">
+        <span class="badge tonal hidden" id="stealth-top-badge">Lights are off</span>
+        <span class="badge mono" id="active-theme-pill">Alienware Factory</span>
+      </div>
+    </header>
+
+    <!-- ==================== VIEWPORT ==================== -->
+    <main class="viewport" id="viewport">
+
+      <!-- PAGE 1: THEMES -->
+      <section class="page-pane active" data-index="0" id="pane-0">
+        <div class="page-inner">
+          <div class="card-head">
+            <div>
+              <h2 style="margin:0;font-size:15.5px;">Saved Themes</h2>
+              <p class="caption">Apply a complete Keyboard + Chassis + Power Button preset, or click any card preview.</p>
+            </div>
+            <button type="button" class="btn primary" id="btn-new-theme">+ New Theme</button>
+          </div>
+          <div class="themes-grid" id="themes-grid"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 2: KEYBOARD -->
+      <section class="page-pane" data-index="1" id="pane-1">
+        <div class="page-inner">
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h2>Keyboard Preview</h2>
+                <span class="badge mono" id="kb-mirror-state">Non-clickable · Global Mode</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn sm tonal hidden" id="btn-trigger-key">Preview keypress</button>
+                <button type="button" class="btn sm ghost" id="btn-kb-resync">Restart preview</button>
+              </div>
+            </div>
+
+            <div class="kb-shell locked" id="kb-shell">
+              <div class="kb-board" id="kb-board"></div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <span class="caption" id="kb-footer-hint">Matte-black 103-key Canadian layout. Spacebar is unlit hardware; Caps/Num pinhole LEDs stay independent.</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Effect Controls</h2>
+              <span class="badge tonal mono" id="kb-mode-label">Static</span>
+            </div>
+            <div id="kb-controls-host"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Brightness &amp; Fn+F12</h2>
+                <p class="caption">Gamma 2.2 curve. Updates live while dragging.</p>
+              </div>
+              <span class="slider-val" id="kb-bright-pct">100%</span>
+            </div>
+            <input type="range" class="slider" id="kb-bright-slider" aria-label="Keyboard brightness" min="0" max="100" value="100" />
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn xs" data-kb-step="0">Off</button>
+                <button type="button" class="btn xs" data-kb-step="35">Night Dim</button>
+                <button type="button" class="btn xs" data-kb-step="100">Full</button>
+                <button type="button" class="btn xs tonal" id="btn-test-fn-f12">Cycle Brightness (Fn+F12)</button>
+              </div>
+              <label class="m3-switch">
+                <input type="checkbox" id="chk-mirror-chassis" checked />
+                <span class="m3-track"><span class="m3-thumb"></span></span>
+                <span style="font-size:12px;">Mirror Fn+F12 to Chassis</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: CHASSIS & POWER -->
+      <section class="page-pane" data-index="2" id="pane-2">
+        <div class="page-inner">
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h2>Chassis Zones</h2>
+                <span class="badge ok">Changes apply live</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <label class="m3-switch">
+                  <input type="checkbox" id="chk-ch-link" checked />
+                  <span class="m3-track"><span class="m3-thumb"></span></span>
+                  <span style="font-size:12px;">Link All 3 Zones</span>
+                </label>
+                <button type="button" class="btn sm tonal" id="btn-save-ch-61">Save Chassis</button>
+              </div>
+            </div>
+
+            <!-- 1:1 Alienware m17 R2 Legend Rear / Lid Visualizer -->
+            <div class="chassis-viz" id="chassis-viz-box">
+              <svg viewBox="0 0 820 338" aria-label="Alienware m17 R2 rear and lid lighting replica">
+                <defs>
+                  <!-- Dark Side of the Moon anodized lid surface -->
+                  <linearGradient id="lid-surf" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#191c24" />
+                    <stop offset="55%" stop-color="#12151b" />
+                    <stop offset="100%" stop-color="#0d0f14" />
+                  </linearGradient>
+                  <!-- Recessed rear shelf surface -->
+                  <linearGradient id="shelf-surf" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0e1015" />
+                    <stop offset="100%" stop-color="#090b0f" />
+                  </linearGradient>
+                  <!-- Continuous stadium Tron ring gradient (Left 0x00 -> Right 0x01) -->
+                  <linearGradient id="viz-ring-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop id="viz-stop-l1" offset="0%" stop-color="#00f0f0" />
+                    <stop id="viz-stop-l2" offset="44%" stop-color="#00f0f0" />
+                    <stop id="viz-stop-r1" offset="56%" stop-color="#00f0f0" />
+                    <stop id="viz-stop-r2" offset="100%" stop-color="#00f0f0" />
+                  </linearGradient>
+                  <!-- Subtle ambient wall/desk bounce glow -->
+                  <radialGradient id="viz-bounce-l" cx="50%" cy="50%" r="50%">
+                    <stop id="viz-bl-stop" offset="0%" stop-color="#00f0f0" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#00f0f0" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="viz-bounce-r" cx="50%" cy="50%" r="50%">
+                    <stop id="viz-br-stop" offset="0%" stop-color="#00f0f0" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#00f0f0" stop-opacity="0" />
+                  </radialGradient>
+                  <!-- Soft LED diffuser glow filters -->
+                  <filter id="tron-glow" x="-12%" y="-40%" width="124%" height="180%">
+                    <feGaussianBlur stdDeviation="5.5" result="b1" />
+                    <feGaussianBlur stdDeviation="2.2" result="b2" />
+                    <feMerge>
+                      <feMergeNode in="b1" />
+                      <feMergeNode in="b2" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <filter id="head-glow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="6.5" result="hb" />
+                    <feMerge>
+                      <feMergeNode in="hb" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <!-- Clip inside the recessed stadium deck so honeycomb vents curve naturally -->
+                  <clipPath id="deck-clip">
+                    <rect x="86" y="218" width="648" height="78" rx="39" />
+                  </clipPath>
+                  <!-- Honeycomb vent cell pattern (staggered Alienware Cryo-Tech mesh) -->
+                  <pattern id="hex-vent" width="14" height="16.16" patternUnits="userSpaceOnUse">
+                    <polygon points="7,0.8 13,4.3 13,11.8 7,15.3 1,11.8 1,4.3" fill="#030406" stroke="#181c25" stroke-width="0.8" />
+                  </pattern>
+                </defs>
+
+                <!-- Ambient desk glow cast beneath the rear stadium ring -->
+                <ellipse cx="260" cy="312" rx="185" ry="18" fill="url(#viz-bounce-l)" />
+                <ellipse cx="560" cy="312" rx="185" ry="18" fill="url(#viz-bounce-r)" />
+
+                <!-- ===== UPPER LID (A-COVER) ===== -->
+                <path d="M84,18 H736 Q764,18 764,46 V198 Q764,208 752,208 H68 Q56,208 56,198 V46 Q56,18 84,18 Z"
+                      fill="url(#lid-surf)" stroke="#292d38" stroke-width="1.3" />
+                <!-- Top specular edge bevel -->
+                <line x1="88" y1="19.5" x2="732" y2="19.5" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+                <!-- Subtle horizontal Legend contour seam near lower third -->
+                <line x1="68" y1="192" x2="752" y2="192" stroke="rgba(0,0,0,0.45)" stroke-width="1.2" />
+
+                <!-- Iconic Legend "17" graphic stamped subtly on right side of lid -->
+                <g transform="translate(612, 108)" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                  <!-- Stylized angled '1' -->
+                  <polyline points="0,12 16,0 16,58" />
+                  <line x1="4" y1="58" x2="28" y2="58" />
+                  <!-- Stylized geometric '7' -->
+                  <polyline points="42,0 86,0 56,58" />
+                </g>
+
+                <!-- Recessed subtle Alien head bezel pocket + LIVE Zone 0x03 Alien Head -->
+                <g transform="translate(410, 88)">
+                  <!-- Outer glow halo -->
+                  <path id="viz-head-halo" d="M0,-34 C19,-34 31,-21 31,-4 C31,14 19,31 5,42 C2,44.5 1,45.5 0,45.5 C-1,45.5 -2,44.5 -5,42 C-19,31 -31,14 -31,-4 C-31,-21 -19,-34 0,-34 Z"
+                        fill="#00f0f0" opacity="0.22" filter="url(#head-glow)" />
+                  <!-- Diffused translucent Alien head face -->
+                  <path id="viz-head" d="M0,-32 C17.5,-32 29,-20 29,-4 C29,12.5 17.5,28.5 4.2,39.5 C1.8,41.5 0.8,42.5 0,42.5 C-0.8,42.5 -1.8,41.5 -4.2,39.5 C-17.5,28.5 -29,12.5 -29,-4 C-29,-20 -17.5,-32 0,-32 Z"
+                        fill="#0f1218" stroke="#00f0f0" stroke-width="3.2" filter="url(#head-glow)" />
+                  <!-- Slanted recessed almond eyes (authentic Alienware geometry) -->
+                  <path d="M-21.5,5.5 C-18.5,-1.2 -11,-6.2 -5.5,-4.8 C-6.2,1.8 -12.8,7.4 -21.5,5.5 Z" fill="#090b0f" />
+                  <path d="M21.5,5.5 C18.5,-1.2 11,-6.2 5.5,-4.8 C6.2,1.8 12.8,7.4 21.5,5.5 Z" fill="#090b0f" />
+                  <!-- Subtle inner brow specular -->
+                  <path d="M-16,-24 C-6,-28 6,-28 16,-24" fill="none" stroke="rgba(255,255,255,0.20)" stroke-width="1.2" stroke-linecap="round" />
+                </g>
+
+                <!-- ===== HINGE GAP & DUAL KNUCKLES ===== -->
+                <rect x="64" y="206" width="692" height="10" rx="3" fill="#040507" />
+                <rect x="118" y="206" width="54" height="10" rx="2" fill="#171a22" stroke="#262b36" stroke-width="0.8" />
+                <rect x="648" y="206" width="54" height="10" rx="2" fill="#171a22" stroke="#262b36" stroke-width="0.8" />
+
+                <!-- ===== LOWER PROTRUDING REAR STADIUM SHELF ===== -->
+                <!-- Subtle tapered side cheeks flanking the protruding stadium loop -->
+                <path d="M56,210 H764 V254 Q764,296 720,302 H100 Q56,296 56,254 Z" fill="#0c0e13" stroke="#222631" stroke-width="1.2" />
+
+                <!-- Recessed stadium deck containing honeycomb vents + real rear I/O ports -->
+                <g clip-path="url(#deck-clip)">
+                  <rect x="86" y="218" width="648" height="78" rx="39" fill="url(#shelf-surf)" />
+                  <!-- Left Cryo-Tech honeycomb exhaust vent bank -->
+                  <rect x="88" y="220" width="166" height="74" fill="url(#hex-vent)" />
+                  <!-- Right Cryo-Tech honeycomb exhaust vent bank -->
+                  <rect x="566" y="220" width="166" height="74" fill="url(#hex-vent)" />
+                  <!-- Subtle dark vignette dividing vent banks from center I/O bay -->
+                  <rect x="252" y="218" width="316" height="78" fill="#0b0d12" stroke="#1e222b" stroke-width="1" />
+                  <!-- Fine horizontal Legend molding grooves above/below ports -->
+                  <line x1="258" y1="229" x2="562" y2="229" stroke="rgba(255,255,255,0.045)" stroke-width="1" />
+                  <line x1="258" y1="286" x2="562" y2="286" stroke="rgba(0,0,0,0.65)" stroke-width="1" />
+
+                  <!-- ===== AUTHENTIC ALIENWARE m17 R2 REAR I/O PORTS (L -> R) ===== -->
+                  <g transform="translate(0, 255)">
+                    <!-- 1. HDMI 2.0 -->
+                    <g transform="translate(292, 0)">
+                      <path d="M-15,-7 H15 V2 L11,7 H-11 L-15,2 Z" fill="#030406" stroke="#3c4352" stroke-width="1.3" />
+                      <rect x="-10" y="-2.5" width="20" height="3.2" rx="1" fill="#2c3340" />
+                      <text y="21" text-anchor="middle" fill="#6d7482" font-size="8.2" font-family="ui-monospace,monospace">HDMI</text>
+                    </g>
+                    <!-- 2. Mini DisplayPort 1.4 -->
+                    <g transform="translate(338, 0)">
+                      <path d="M-9,-7 H9 V3 L6.5,6.5 H-6.5 L-9,3 Z" fill="#030406" stroke="#3c4352" stroke-width="1.3" />
+                      <rect x="-5.5" y="-2.2" width="11" height="2.8" rx="0.8" fill="#2c3340" />
+                      <text y="21" text-anchor="middle" fill="#6d7482" font-size="8.2" font-family="ui-monospace,monospace">mDP</text>
+                    </g>
+                    <!-- 3. Thunderbolt 3 / USB-C -->
+                    <g transform="translate(382, 0)">
+                      <rect x="-10" y="-4.8" width="20" height="9.6" rx="4.8" fill="#030406" stroke="#3c4352" stroke-width="1.3" />
+                      <rect x="-6.5" y="-1.1" width="13" height="2.2" rx="1" fill="#3a4150" />
+                      <path d="M-1.5,-15 L2,-15 L0,-11.5 L2.5,-11.5 L-2,-7 L-0.5,-10.5 L-2.8,-10.5 Z" fill="#6d7482" />
+                      <text y="21" text-anchor="middle" fill="#6d7482" font-size="8.2" font-family="ui-monospace,monospace">TB3</text>
+                    </g>
+                    <!-- 4. Alienware Graphics Amplifier (AGA) proprietary port -->
+                    <g transform="translate(454, 0)">
+                      <rect x="-38" y="-8" width="76" height="16" rx="2.5" fill="#030406" stroke="#3c4352" stroke-width="1.3" />
+                      <rect x="-33" y="-3.5" width="26" height="7" rx="1" fill="#171b23" stroke="#2c3340" stroke-width="0.7" />
+                      <rect x="-3" y="-5" width="6" height="10" rx="0.8" fill="#202530" />
+                      <rect x="7" y="-3.5" width="26" height="7" rx="1" fill="#171b23" stroke="#2c3340" stroke-width="0.7" />
+                      <text y="21" text-anchor="middle" fill="#6d7482" font-size="8.2" font-family="ui-monospace,monospace">GRAPHICS AMP</text>
+                    </g>
+                    <!-- 5. DC-In Power Jack (7.4mm barrel) -->
+                    <g transform="translate(526, 0)">
+                      <circle r="10.5" fill="#030406" stroke="#454d5e" stroke-width="2" />
+                      <circle r="7.2" fill="#07080b" stroke="#232833" stroke-width="1" />
+                      <circle r="2.2" fill="#6f7787" />
+                      <text y="21" text-anchor="middle" fill="#6d7482" font-size="8.2" font-family="ui-monospace,monospace">DC-IN</text>
+                    </g>
+                  </g>
+                </g>
+
+                <!-- ===== CONTINUOUS ALIENFX STADIUM "TRON RING" LOOP (0x00 <-> 0x01) ===== -->
+                <rect id="viz-ring" x="78" y="212" width="664" height="90" rx="45"
+                      fill="none" stroke="url(#viz-ring-grad)" stroke-width="6.5" filter="url(#tron-glow)" />
+                <!-- Crisp inner white-hot diffuser filament line -->
+                <rect x="78" y="212" width="664" height="90" rx="45"
+                      fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
+
+                <!-- Rubber base feet peeking below chassis -->
+                <rect x="130" y="302" width="90" height="4" rx="2" fill="#161921" />
+                <rect x="600" y="302" width="90" height="4" rx="2" fill="#161921" />
+              </svg>
+              <div class="viz-legend">
+                <span>LEFT RING (0x00)</span>
+                <span class="viz-ports-note">LID ALIEN HEAD (0x03) · REAR VIEW</span>
+                <span>RIGHT RING (0x01)</span>
+              </div>
+            </div>
+
+            <div class="well">
+              <div class="card-head">
+                <h3>Chassis Brightness</h3>
+                <span class="slider-val" id="ch-bright-val">100%</span>
+              </div>
+              <input type="range" class="slider" id="ch-bright-slider" aria-label="Chassis brightness" min="0" max="100" value="100" />
+            </div>
+
+            <div id="ch-zones-host"></div>
+          </div>
+
+          <div class="section-divider">
+            <span>Power button (writes only when you apply)</span>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h2>Power Button Battery Colors</h2>
+                <span class="badge warn">Writes on Apply</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn sm primary" id="btn-apply-all-pwr">No changes to apply</button>
+                <button type="button" class="btn sm danger" id="btn-restore-stock-pwr">Restore Stock</button>
+              </div>
+            </div>
+
+            <div class="note warn">
+              Changes stage locally and only send the <span class="mono">0x22</span> NVRAM erase/write sequence when you click <strong>Write to button</strong> or <strong>Apply</strong>.
+            </div>
+
+            <div class="nvram-grid" id="pwr-nvram-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: MACROS -->
+      <section class="page-pane" data-index="3" id="pane-3">
+        <div class="page-inner">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Macro Keys A–D</h2>
+                <p class="caption">Clean Tap + Long-Press (8 actions total). Launched safely via Windows ShellExecuteW with SendInput shortcuts.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;min-width:250px;">
+                <span class="caption" style="white-space:nowrap;">Hold Threshold</span>
+                <input type="range" class="slider" id="macro-hold-slider" aria-label="Hold time" min="150" max="1200" step="25" value="450" />
+                <span class="slider-val" id="macro-hold-val">450ms</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" id="macros-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ACCENT POPOVER -->
+  <div class="accent-popover hidden" id="accent-popover">
+    <div class="card-head">
+      <h3 style="margin:0;font-size:13px;">Material 3 TonalSpot</h3>
+      <span class="badge mono" id="accent-hex-badge">#8EC5CC</span>
+    </div>
+    <div class="tonal-grid" id="tonal-grid"></div>
+  </div>
+
+  <!-- THEME EDITOR MODAL -->
+  <div class="modal-backdrop hidden" id="theme-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Theme Editor">
+      <div class="modal-head">
+        <label class="field" style="flex:1;min-width:200px;">
+          <span>Theme Name</span>
+          <input type="text" id="tm-name" placeholder="Theme name..." />
+        </label>
+        <div class="seg" id="tm-tabs">
+          <button type="button" data-tab="keyboard" class="active">Keyboard</button>
+          <button type="button" data-tab="chassis">Chassis</button>
+          <button type="button" data-tab="power">Power Button</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="tm-pane-keyboard" style="display:flex;flex-direction:column;gap:12px;">
+          <div id="tm-kb-controls"></div>
+          <div class="well">
+            <div class="card-head">
+              <h3>Keyboard Brightness</h3>
+              <span class="slider-val" id="tm-kb-b-val">100%</span>
+            </div>
+            <input type="range" class="slider" id="tm-kb-b-slider" aria-label="Theme keyboard brightness" min="0" max="100" value="100" />
+          </div>
+        </div>
+        <div id="tm-pane-chassis" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card-head">
+            <label class="m3-switch">
+              <input type="checkbox" id="tm-ch-link" checked />
+              <span class="m3-track"><span class="m3-thumb"></span></span>
+              <span>Link All 3 Zones</span>
+            </label>
+            <span class="slider-val" id="tm-ch-b-val">100%</span>
+          </div>
+          <input type="range" class="slider" id="tm-ch-b-slider" aria-label="Theme chassis brightness" min="0" max="100" value="100" />
+          <div id="tm-ch-controls"></div>
+        </div>
+        <div id="tm-pane-power" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="note">Power Button slots (<span class="mono">0x5B–0x60</span>) are stored with this theme and only written to NVRAM (<span class="mono">0x22</span>) when explicitly applied.</div>
+          <div id="tm-pwr-controls" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="caption" id="tm-mode-note">Editing theme</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn sm ghost" id="btn-tm-cancel">Cancel</button>
+          <button type="button" class="btn sm primary" id="btn-tm-save">Save Theme</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal narrow" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="modal-head">
+        <h2 style="margin:0;font-size:15.5px;">Settings</h2>
+        <button type="button" class="btn xs ghost" id="btn-close-settings">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="well">
+          <div class="card-head">
+            <h3>Hardware Connection</h3>
+            <button type="button" class="btn xs ghost" id="btn-refresh-hw">Refresh</button>
+          </div>
+          <div class="hw-grid" id="hw-grid">
+            <div class="hw-chip"><div class="hw-line"><span class="dot" id="hw-kb-dot"></span>Keyboard</div><span class="caption mono">0D62:1A1C</span></div>
+            <div class="hw-chip"><div class="hw-line"><span class="dot" id="hw-ch-dot"></span>Chassis</div><span class="caption mono">187C:0550</span></div>
+            <div class="hw-chip"><div class="hw-line"><span class="dot" id="hw-mc-dot"></span>Macros A–D</div><span class="caption mono">0C:0001</span></div>
+          </div>
+        </div>
+
+        <div class="well">
+          <label class="m3-switch" style="justify-content:space-between;">
+            <span>Start at Login</span>
+            <input type="checkbox" id="set-autostart" />
+            <span class="m3-track"><span class="m3-thumb"></span></span>
+          </label>
+          <label class="m3-switch" style="justify-content:space-between;">
+            <span>Minimize to System Tray on Close</span>
+            <input type="checkbox" id="set-tray" checked />
+            <span class="m3-track"><span class="m3-thumb"></span></span>
+          </label>
+          <label class="m3-switch" style="justify-content:space-between;">
+            <span>Re-apply Live Lighting on Wake</span>
+            <input type="checkbox" id="set-wake" checked />
+            <span class="m3-track"><span class="m3-thumb"></span></span>
+          </label>
+          <p class="caption">Re-applies after sleep/wake because live RAM resets to chip flash on power events.</p>
+        </div>
+
+        <div class="well">
+          <div class="card-head">
+            <h3>Fn + F12 (VK_F18) 3-Step Cycle</h3>
+            <span class="badge mono" id="set-dim-hex">35% → 0x19 (b79=0x19)</span>
+          </div>
+          <input type="range" class="slider" id="set-dim-slider" aria-label="Night dim level" min="5" max="75" value="35" />
+          <label class="m3-switch" style="justify-content:space-between;">
+            <span>Mirror Fn+F12 to Chassis</span>
+            <input type="checkbox" id="set-fn-mirror" checked />
+            <span class="m3-track"><span class="m3-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="well">
+          <div class="card-head">
+            <h3>Hardware Recovery</h3>
+            <button type="button" class="btn sm danger" id="btn-set-restore-pwr">Restore Stock Power Button</button>
+          </div>
+          <p class="caption">Writes factory battery indicator curves back to NVRAM slots <span class="mono">0x5B–0x60</span> via opcode <span class="mono">0x22</span>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="snackbar" id="snackbar" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =======================================================================
+         1. TAURI BRIDGE & HELPERS
+         ======================================================================= */
+      const inv = window.__TAURI__?.core?.invoke;
+      const hasTauri = !!inv;
+      async function invokeSafe(cmd, args) {
+        if (!hasTauri) return null;
+        try { return await inv(cmd, args); }
+        catch (err) { showSnack(`Hardware error (${cmd}): ${err}`); return false; }
+      }
+
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const lerpRgb = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+      const hexToRgb = (hex) => {
+        const clean = String(hex || "#00ffff").trim().replace(/^#/, "");
+        const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+        const n = parseInt(full, 16);
+        if (Number.isNaN(n)) return [0, 255, 255];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      };
+      const rgbToHex = (c) =>
+        "#" + c.map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+      const hexByte = (n) => clamp(n | 0, 0, 255).toString(16).toUpperCase().padStart(2, "0");
+      const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+      function throttle(fn, ms = 50) {
+        let timer = null, pending = null;
+        const run = () => {
+          if (!pending) { timer = null; return; }
+          const args = pending; pending = null;
+          fn(...args);
+          timer = setTimeout(run, ms);
+        };
+        return (...args) => { pending = args; if (!timer) run(); };
+      }
+
+      function confirmClick(btn, action) {
+        if (btn.dataset.armed) {
+          delete btn.dataset.armed;
+          btn.textContent = btn.dataset.label;
+          action();
+          return;
+        }
+        btn.dataset.armed = "1";
+        btn.dataset.label = btn.textContent;
+        btn.textContent = "Click again to confirm";
+        setTimeout(() => {
+          if (btn.dataset.armed) {
+            delete btn.dataset.armed;
+            btn.textContent = btn.dataset.label;
+          }
+        }, 3000);
+      }
+
+      let snackTimer = null;
+      function showSnack(msg, undo) {
+        const el = $("snackbar");
+        el.replaceChildren();
+        el.append(document.createTextNode(msg));
+        el.style.pointerEvents = undo ? "auto" : "none";
+        if (undo) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn xs";
+          b.textContent = "Undo";
+          b.onclick = () => { undo(); showSnack("Restored."); };
+          el.append(b);
+        }
+        el.classList.add("show");
+        clearTimeout(snackTimer);
+        snackTimer = setTimeout(() => {
+          el.classList.remove("show");
+          el.style.pointerEvents = "none";
+        }, undo ? 6500 : 2400);
+      }
+
+      /* =======================================================================
+         2. MATERIAL 3 TONALSPOT ACCENT ENGINE
+         ======================================================================= */
+      const TONAL_SWATCHES = [
+        { id: "follow",  name: "Follow Lighting", hex: null },
+        { id: "cyan",    name: "Cyan",            hex: "#4fb8c2" },
+        { id: "blue",    name: "Blue",            hex: "#618cd4" },
+        { id: "crimson", name: "Crimson",         hex: "#c46c72" },
+        { id: "violet",  name: "Violet",          hex: "#957fc7" },
+        { id: "sage",    name: "Sage",            hex: "#73ae87" },
+        { id: "amber",   name: "Amber",           hex: "#c9a05d" },
+        { id: "silver",  name: "Titanium Silver", hex: "#9aa3b2" },
+      ];
+      const BRUSH_PRESETS = ["#4FB8C2", "#C46C72", "#C9A05D", "#73AE87", "#618CD4", "#957FC7", "#EEF0F4"];
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+          else if (max === g) h = ((b - r) / d + 2) / 6;
+          else h = ((r - g) / d + 4) / 6;
+        }
+        return [h * 360, s, l];
+      }
+      function hslToRgb(h, s, l) {
+        h = ((h % 360) + 360) % 360;
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) [r, g, b] = [c, x, 0];
+        else if (h < 120) [r, g, b] = [x, c, 0];
+        else if (h < 180) [r, g, b] = [0, c, x];
+        else if (h < 240) [r, g, b] = [0, x, c];
+        else if (h < 300) [r, g, b] = [x, 0, c];
+        else [r, g, b] = [c, 0, x];
+        return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+      }
+      function applyTonalSpot(seedHex) {
+        const [r, g, b] = hexToRgb(seedHex);
+        const [h, s] = rgbToHsl(r, g, b);
+        const chroma = s < 0.09 ? 0.08 : clamp(s * 0.62, 0.28, 0.42);
+        const primary   = hslToRgb(h, chroma, 0.74);
+        const onPrimary = hslToRgb(h, clamp(chroma, 0.22, 0.44), 0.13);
+        const container = hslToRgb(h, clamp(chroma * 0.72, 0.18, 0.34), 0.21);
+        const onCont    = hslToRgb(h, clamp(chroma * 0.85, 0.22, 0.40), 0.90);
+        const root = document.documentElement.style;
+        root.setProperty("--accent", rgbToHex(primary));
+        root.setProperty("--on-accent", rgbToHex(onPrimary));
+        root.setProperty("--accent-container", rgbToHex(container));
+        root.setProperty("--on-accent-container", rgbToHex(onCont));
+        root.setProperty("--accent-border", `rgba(${primary.join(",")}, 0.34)`);
+        root.setProperty("--accent-rgb", primary.join(","));
+        $("accent-hex-badge").textContent = rgbToHex(primary);
+        $("foot-accent-dot").style.background = rgbToHex(primary);
+        document.querySelectorAll(".tonal-opt").forEach((el) =>
+          el.classList.toggle("active", el.dataset.id === state.accentId)
+        );
+      }
+      function refreshAccent() {
+        const sw = TONAL_SWATCHES.find((x) => x.id === state.accentId);
+        let seed = sw && sw.hex ? sw.hex : "#4fb8c2";
+        if (!sw || sw.id === "follow") {
+          const kb = state.kb;
+          if (kb.mode === "PerKey") {
+            const vals = Object.values(kb.perKey || {});
+            seed = vals.length ? vals[0] : "#4fb8c2";
+          } else if (kb.mode === "Laser") seed = "#9aa3b2";
+          else if (kb.mode === "Spectrum" || kb.rainbow) seed = "#957fc7";
+          else seed = kb.c1 || "#00ffff";
+        }
+        applyTonalSpot(seed);
+      }
+
+      /* =======================================================================
+         3. 103-KEY ALIENWARE m17 R2 CANADIAN BILINGUAL MATRIX
+         ======================================================================= */
+      const KB_W = 19.35;
+      const KB_H = 6.32;
+      const KB_KEYS = (() => {
+        const list = [];
+        const g = 0.085;
+        const add = (id, main, sub, x, y, w, h, opts = {}) =>
+          list.push({ id, main, sub, x: x + g / 2, y: y + g / 2, w: w - g, h: h - g, ...opts });
+
+        const r1 = [
+          [0x01,"ESC",""],[0x02,"F1",""],[0x03,"F2",""],[0x04,"F3",""],[0x05,"F4",""],
+          [0x06,"F5",""],[0x07,"F6",""],[0x08,"F7",""],[0x09,"F8",""],[0x0A,"F9",""],
+          [0x0B,"F10",""],[0x0C,"F11",""],[0x0D,"F12",""],[0x0E,"HOME","PRTSC"],[0x0F,"END","PAUSE"],[0x10,"DEL","INS"],
+        ];
+        r1.forEach(([id, m, s], i) => add(id, m, s, i * (15.0 / 16), 0.0, 15.0 / 16, 0.66, { sm: true, grp: i >= 1 && i <= 12 ? "frow" : "mod" }));
+        [[0x11,"A"],[0x12,"B"],[0x13,"C"],[0x14,"D"]].forEach(([id, l], i) =>
+          add(id, l, "", 15.35 + i, 0.0, 1.0, 0.66, { sm: true, grp: "macros" })
+        );
+
+        const r2 = [
+          [0x15,"`","~",1],[0x16,"1","!",1],[0x17,"2","@",1],[0x18,"3","#",1],[0x19,"4","$",1],
+          [0x1A,"5","%",1],[0x1B,"6","^",1],[0x1C,"7","&",1],[0x1D,"8","*",1],[0x1E,"9","(",1],
+          [0x1F,"0",")",1],[0x20,"-","_",1],[0x21,"=","+",1],[0x23,"←","",2.0],
+        ];
+        let x = 0;
+        r2.forEach(([id, m, s, w]) => { add(id, m, s, x, 0.80, w, 0.90); x += w; });
+        add(0x25, "NUM", "LOCK", 15.35, 0.80, 1.0, 0.90, { pinhole: true, grp: "numpad" });
+        add(0x26, "/", "", 16.35, 0.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x27, "*", "", 17.35, 0.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x28, "-", "", 18.35, 0.80, 1.0, 0.90, { grp: "numpad" });
+
+        add(0x29, "TAB", "", 0, 1.80, 1.5, 0.90, { grp: "mod" });
+        x = 1.5;
+        [[0x2B,"Q"],[0x2C,"W"],[0x2D,"E"],[0x2E,"R"],[0x2F,"T"],[0x30,"Y"],[0x31,"U"],[0x32,"I"],[0x33,"O"],[0x34,"P"]].forEach(([id, l]) => {
+          add(id, l, "", x, 1.80, 1.0, 0.90); x += 1.0;
+        });
+        add(0x35, "[", "{", 11.5, 1.80, 1.0, 0.90);
+        add(0x36, "]", "}", 12.5, 1.80, 1.0, 0.90);
+        add(0x38, "\\", "|", 13.5, 1.80, 1.5, 0.90);
+        add(0x39, "7", "", 15.35, 1.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x3A, "8", "", 16.35, 1.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x3B, "9", "", 17.35, 1.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x50, "+", "", 18.35, 1.80, 1.0, 1.90, { grp: "numpad" });
+
+        add(0x3D, "CAPS", "LOCK", 0, 2.80, 1.75, 0.90, { pinhole: true, grp: "mod" });
+        x = 1.75;
+        [[0x3F,"A"],[0x40,"S"],[0x41,"D"],[0x42,"F"],[0x43,"G"],[0x44,"H"],[0x45,"J"],[0x46,"K"],[0x47,"L"]].forEach(([id, l]) => {
+          add(id, l, "", x, 2.80, 1.0, 0.90); x += 1.0;
+        });
+        add(0x48, ";", ":", 10.75, 2.80, 1.0, 0.90);
+        add(0x49, "'", "\"", 11.75, 2.80, 1.0, 0.90);
+        add(0x4B, "ENTER", "", 12.75, 2.80, 2.25, 0.90, { grp: "mod" });
+        add(0x4D, "4", "", 15.35, 2.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x4E, "5", "", 16.35, 2.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x4F, "6", "", 17.35, 2.80, 1.0, 0.90, { grp: "numpad" });
+
+        add(0x51, "SHIFT", "", 0, 3.80, 2.25, 0.90, { grp: "mod" });
+        x = 2.25;
+        [[0x54,"Z"],[0x55,"X"],[0x56,"C"],[0x57,"V"],[0x58,"B"],[0x59,"N"],[0x5A,"M"]].forEach(([id, l]) => {
+          add(id, l, "", x, 3.80, 1.0, 0.90); x += 1.0;
+        });
+        add(0x5B, ",", "<", 9.25, 3.80, 1.0, 0.90);
+        add(0x5C, ".", ">", 10.25, 3.80, 1.0, 0.90);
+        add(0x5D, "/", "?", 11.25, 3.80, 1.0, 0.90);
+        add(0x5F, "SHIFT", "", 12.25, 3.80, 2.75, 0.90, { grp: "mod" });
+        add(0x61, "1", "", 15.35, 3.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x62, "2", "", 16.35, 3.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x63, "3", "", 17.35, 3.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x64, "ENTER", "", 18.35, 3.80, 1.0, 1.90, { grp: "numpad" });
+
+        add(0x65, "CTRL", "", 0, 4.80, 1.25, 0.90, { grp: "mod" });
+        add(0x66, "FN", "", 1.25, 4.80, 1.0, 0.90, { grp: "mod" });
+        add(0x67, "WIN", "", 2.25, 4.80, 1.0, 0.90, { icon: "win", grp: "mod" });
+        add(0x69, "ALT", "", 3.25, 4.80, 1.0, 0.90, { grp: "mod" });
+        add(0x70, "ALT", "", 9.25, 4.80, 1.20, 0.90, { grp: "mod" });
+        add(0x71, "CTRL", "", 10.45, 4.80, 1.50, 0.90, { grp: "mod" });
+        add(0x72, "PG UP", "", 12.0, 4.82, 1.0, 0.68, { sm: true });
+        add(0x73, "▲", "", 13.0, 4.82, 1.0, 0.68, { sm: true, grp: "arrows" });
+        add(0x74, "PG DN", "", 14.0, 4.82, 1.0, 0.68, { sm: true });
+        add(0x75, "0", "INS", 15.35, 4.80, 2.0, 0.90, { grp: "numpad" });
+        add(0x77, ".", "DEL", 17.35, 4.80, 1.0, 0.90, { grp: "numpad" });
+        add(0x86, "◄", "", 12.0, 5.58, 1.0, 0.68, { sm: true, grp: "arrows" });
+        add(0x87, "▼", "", 13.0, 5.58, 1.0, 0.68, { sm: true, grp: "arrows" });
+        add(0x88, "►", "", 14.0, 5.58, 1.0, 0.68, { sm: true, grp: "arrows" });
+        return list;
+      })();
+      const KB_SPACE = { x: 4.25 + 0.042, y: 4.80 + 0.042, w: 5.0 - 0.085, h: 0.90 - 0.085 };
+      const KEY_GROUPS = {
+        all:    { label: "All Keys",     ids: KB_KEYS.map((k) => k.id) },
+        wasd:   { label: "WASD",         ids: [0x2C, 0x3F, 0x40, 0x41] },
+        arrows: { label: "Arrows",       ids: [0x73, 0x86, 0x87, 0x88] },
+        frow:   { label: "Function Row", ids: KB_KEYS.filter((k) => k.grp === "frow").map((k) => k.id) },
+        numpad: { label: "Numpad",       ids: KB_KEYS.filter((k) => k.grp === "numpad").map((k) => k.id) },
+        macros: { label: "Macros A–D",   ids: [0x11, 0x12, 0x13, 0x14] },
+        mods:   { label: "Modifiers",    ids: KB_KEYS.filter((k) => k.grp === "mod").map((k) => k.id) },
+      };
+
+      /* =======================================================================
+         4. DEFAULTS & PERSISTENCE
+         ======================================================================= */
+      const STOCK_PWR_SLOTS = [
+        { id: "0x5B", name: "Sleep on AC",                 mode: "breathing", c1: "#00F0F0", c2: "#000000", stock: "Breathing #00F0F0 ↔ #000000" },
+        { id: "0x5C", name: "AC Full / Charge Cap",        mode: "solid",     c1: "#00F0F0", c2: "#000000", stock: "Solid #00F0F0" },
+        { id: "0x5D", name: "AC Charging",                 mode: "breathing", c1: "#00F0F0", c2: "#FF9900", stock: "Breathing #00F0F0 ↔ #FF9900" },
+        { id: "0x5E", name: "Sleep on Battery",            mode: "breathing", c1: "#FF9900", c2: "#000000", stock: "Breathing #FF9900 ↔ #000000" },
+        { id: "0x5F", name: "On Battery",                  mode: "solid",     c1: "#FF9900", c2: "#000000", stock: "Solid #FF9900" },
+        { id: "0x60", name: "Low / Critical Battery ~12%", mode: "pulse",     c1: "#FF9900", c2: "#000000", stock: "Pulse #FF9900" },
+      ];
+
+      const DEFAULT_THEMES = [
+        {
+          id: "alienware-factory", name: "Alienware Factory",
+          kb: { mode: "Static", c1: "#00FFFF", c2: "#957FC7", speed: "Medium", dir: "LeftToRight", rainbow: false, reactive: false, bright: 100, perKey: {} },
+          ch: { linked: true, bright: 100, unified: { mode: "DefaultBlue", c1: "#00F0F0", c2: "#618CD4", speed: "Medium", tempo: 200 }, left: { mode: "DefaultBlue", c1: "#00F0F0", c2: "#618CD4", speed: "Medium", tempo: 200 }, right: { mode: "DefaultBlue", c1: "#00F0F0", c2: "#618CD4", speed: "Medium", tempo: 200 }, head: { mode: "DefaultBlue", c1: "#00F0F0", c2: "#618CD4", speed: "Medium", tempo: 200 } },
+          pwr: structuredClone(STOCK_PWR_SLOTS), pwrCustom: false,
+        },
+        {
+          id: "midnight-tonal", name: "Midnight Tonal",
+          kb: { mode: "Breathing", c1: "#618CD4", c2: "#957FC7", speed: "Slow", dir: "LeftToRight", rainbow: false, reactive: false, bright: 35, perKey: {} },
+          ch: { linked: true, bright: 60, unified: { mode: "Breathing", c1: "#618CD4", c2: "#957FC7", speed: "Slow", tempo: 220 }, left: { mode: "Color", c1: "#618CD4", c2: "#957FC7", speed: "Slow", tempo: 220 }, right: { mode: "Color", c1: "#618CD4", c2: "#957FC7", speed: "Slow", tempo: 220 }, head: { mode: "Color", c1: "#618CD4", c2: "#957FC7", speed: "Slow", tempo: 220 } },
+          pwr: structuredClone(STOCK_PWR_SLOTS), pwrCustom: false,
+        },
+        {
+          id: "warm-studio", name: "Warm Studio",
+          kb: { mode: "Morph", c1: "#C9A05D", c2: "#C46C72", speed: "Slow", dir: "LeftToRight", rainbow: false, reactive: false, bright: 75, perKey: {} },
+          ch: { linked: false, bright: 80, unified: { mode: "Color", c1: "#C9A05D", c2: "#C46C72", speed: "Medium", tempo: 200 }, left: { mode: "Color", c1: "#C9A05D", c2: "#C46C72", speed: "Medium", tempo: 200 }, right: { mode: "Color", c1: "#C46C72", c2: "#C9A05D", speed: "Medium", tempo: 200 }, head: { mode: "Breathing", c1: "#C9A05D", c2: "#000000", speed: "Slow", tempo: 200 } },
+          pwr: structuredClone(STOCK_PWR_SLOTS), pwrCustom: false,
+        },
+        {
+          id: "stealth-reactive", name: "Stealth Reactive",
+          kb: { mode: "Laser", c1: "#9AA3B2", c2: "#618CD4", speed: "Medium", dir: "LeftToRight", rainbow: false, reactive: true, bright: 100, perKey: {} },
+          ch: { linked: true, bright: 40, unified: { mode: "Color", c1: "#4FB8C2", c2: "#618CD4", speed: "Slow", tempo: 200 }, left: { mode: "Color", c1: "#4FB8C2", c2: "#618CD4", speed: "Slow", tempo: 200 }, right: { mode: "Color", c1: "#4FB8C2", c2: "#618CD4", speed: "Slow", tempo: 200 }, head: { mode: "Color", c1: "#4FB8C2", c2: "#618CD4", speed: "Slow", tempo: 200 } },
+          pwr: structuredClone(STOCK_PWR_SLOTS), pwrCustom: false,
+        },
+        {
+          id: "per-key-fps", name: "Per-Key FPS",
+          kb: {
+            mode: "PerKey", c1: "#C46C72", c2: "#4FB8C2", speed: "Medium", dir: "LeftToRight", rainbow: false, reactive: false, bright: 100,
+            perKey: {
+              0x2C:"#C46C72", 0x3F:"#C46C72", 0x40:"#C46C72", 0x41:"#C46C72",
+              0x73:"#C9A05D", 0x86:"#C9A05D", 0x87:"#C9A05D", 0x88:"#C9A05D",
+              0x11:"#4FB8C2", 0x12:"#4FB8C2", 0x13:"#4FB8C2", 0x14:"#4FB8C2",
+              0x01:"#9AA3B2",
+            },
+          },
+          ch: { linked: false, bright: 90, unified: { mode: "Color", c1: "#C46C72", c2: "#4FB8C2", speed: "Medium", tempo: 200 }, left: { mode: "Color", c1: "#C46C72", c2: "#4FB8C2", speed: "Medium", tempo: 200 }, right: { mode: "Color", c1: "#4FB8C2", c2: "#C46C72", speed: "Medium", tempo: 200 }, head: { mode: "Pulse", c1: "#C9A05D", c2: "#000000", speed: "Medium", tempo: 180 } },
+          pwr: structuredClone(STOCK_PWR_SLOTS), pwrCustom: false,
+        },
+      ];
+
+      const DEFAULT_MACROS = {
+        a: { tap: { action: "CycleKbMode", custom: "" }, long: { action: "StepBrightness", custom: "" } },
+        b: { tap: { action: "MediaPlayPause", custom: "" }, long: { action: "MediaStop", custom: "" } },
+        c: { tap: { action: "MediaNext", custom: "" }, long: { action: "MediaPrev", custom: "" } },
+        d: { tap: { action: "LaunchCmd", custom: "" }, long: { action: "StealthToggle", custom: "" } },
+      };
+
+      const STORE_KEY = "m17r2_oled_tonalspot_v2";
+      const loadStore = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { return null; } };
+      let traySyncTimer = null;
+      let lastPersistTimer = null;
+
+      function saveStore() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify({
+            accentId: state.accentId,
+            themes: state.themes,
+            activeThemeId: state.activeThemeId,
+            macros: state.macros,
+            holdMs: state.holdMs,
+            settings: state.settings,
+            hwPwr: state.hwPwr,
+          }));
+        } catch (_) {}
+        scheduleTraySync();
+      }
+
+      function scheduleLastSave() {
+        clearTimeout(lastPersistTimer);
+        lastPersistTimer = setTimeout(() => {
+          const data = JSON.stringify({ kb: state.kb, ch: state.ch });
+          try { localStorage.setItem("rgb.last", data); } catch (_) {}
+          if (hasTauri) inv("save_last", { data }).catch(() => {});
+        }, 400);
+      }
+
+      let lastTraySig = "";
+      function scheduleTraySync() {
+        clearTimeout(traySyncTimer);
+        traySyncTimer = setTimeout(() => {
+          const payload = {
+            themes: state.themes.map((t) => [String(t.id), t.name]),
+            active: String(state.activeThemeId),
+            hold: Number(state.holdMs) || 500,
+          };
+          const sig = JSON.stringify(payload);
+          if (sig !== lastTraySig) {
+            lastTraySig = sig;
+            if (hasTauri) inv("sync_tray", payload).catch(() => {});
+          }
+        }, 120);
+      }
+
+      const saved = loadStore();
+      const state = {
+        pageIdx: 0,
+        accentId: saved?.accentId || "follow",
+        themes: saved?.themes?.length ? saved.themes : structuredClone(DEFAULT_THEMES),
+        activeThemeId: saved?.activeThemeId || DEFAULT_THEMES[0].id,
+        kb: structuredClone(DEFAULT_THEMES[0].kb),
+        ch: structuredClone(DEFAULT_THEMES[0].ch),
+        pwr: structuredClone(STOCK_PWR_SLOTS).map((s) => ({ ...s, staged: false })),
+        perKeyUnlocked: false,
+        perKeyBrush: "#4FB8C2",
+        stealth: false,
+        unsavedToChip: false,
+        macros: saved?.macros || structuredClone(DEFAULT_MACROS),
+        holdMs: saved?.holdMs || 450,
+        settings: Object.assign({ autostart: false, tray: true, wake: true, dimPct: 35, fnMirror: true }, saved?.settings),
+        fnStep: 0,
+        hwPwr: saved?.hwPwr?.length === 6 ? saved.hwPwr : structuredClone(STOCK_PWR_SLOTS),
+      };
+
+      const pwrKey = (s) => [s.mode, s.c1, s.mode === "breathing" ? s.c2 : ""].join();
+      const stagePwr = (slots) => structuredClone(slots).map((s) => {
+        const ref = state.hwPwr.find((h) => h.id === s.id);
+        return { ...s, staged: !ref || pwrKey(s) !== pwrKey(ref) };
+      });
+      const isCustomPwr = (slots) => slots.some((s) => {
+        const ref = STOCK_PWR_SLOTS.find((x) => x.id === s.id);
+        return ref && pwrKey(s) !== pwrKey(ref);
+      });
+      function recordPwr(slots) {
+        slots.forEach((s) => {
+          const i = state.hwPwr.findIndex((h) => h.id === s.id);
+          const { staged, ...data } = s;
+          if (i >= 0) state.hwPwr[i] = structuredClone(data);
+          s.staged = false;
+        });
+        saveStore();
+      }
+
+      const initTheme = state.themes.find((t) => t.id === state.activeThemeId) || state.themes[0];
+      if (initTheme) {
+        state.activeThemeId = initTheme.id;
+        state.kb = structuredClone(initTheme.kb);
+        state.ch = structuredClone(initTheme.ch);
+        state.pwr = stagePwr(initTheme.pwr || STOCK_PWR_SLOTS);
+      }
+
+      /* =======================================================================
+         5. HARDWARE DISPATCH & STATUS
+         ======================================================================= */
+      function kbBrightBytes(pct) {
+        if (pct <= 0) return { b79: 0x00, b8b: 0x00, b83: 0x00 };
+        if (pct >= 100) return { b79: 0xFF, b8b: 0xFF, b83: 0xFE };
+        const b83 = clamp(Math.round(Math.pow(pct / 100, 2.2) * 255), 1, 0xFE);
+        return { b79: Math.min(255, b83 | 1), b8b: b83, b83 };
+      }
+
+      function markUnsaved() {
+        if (!state.unsavedToChip) {
+          state.unsavedToChip = true;
+          $("unsaved-dot").classList.remove("hidden");
+          $("chip-status-badge").textContent = "Not saved to laptop";
+          $("chip-status-badge").className = "badge warn";
+        }
+        window.rgbNotifyLightingChanged?.();
+        scheduleLastSave();
+      }
+      function markSaved() {
+        state.unsavedToChip = false;
+        $("unsaved-dot").classList.add("hidden");
+        $("chip-status-badge").textContent = "Saved to laptop";
+        $("chip-status-badge").className = "badge ok";
+      }
+
+      function emitKbLive() {
+        if (state.stealth) return;
+        invokeSafe("set_kb_live", { kb: state.kb });
+      }
+      function emitKbBright(pct) {
+        if (state.stealth) return;
+        invokeSafe("set_kb_brightness", { percent: pct });
+      }
+      function emitChassisLive() {
+        if (state.stealth) return;
+        invokeSafe("set_chassis_live", { ch: state.ch });
+      }
+
+      const liveKb = throttle(() => emitKbLive(), 55);
+      const liveKbBright = throttle((pct) => emitKbBright(pct), 40);
+      const liveCh = throttle(() => emitChassisLive(), 55);
+
+      async function refreshHwStatus() {
+        const dot = $("sb-conn-dot");
+        const txt = $("sb-conn-text");
+        if (!hasTauri) {
+          dot.className = "dot ok";
+          txt.textContent = "Demo mode";
+          ["hw-kb-dot", "hw-ch-dot", "hw-mc-dot"].forEach((id) => { $(id).className = "dot ok"; });
+          return;
+        }
+        try {
+          const st = await inv("get_hw_status");
+          $("hw-kb-dot").className = "dot " + (st.kb ? "ok" : "err");
+          $("hw-ch-dot").className = "dot " + (st.chassis ? "ok" : "err");
+          $("hw-mc-dot").className = "dot " + (st.macros ? "ok" : "err");
+          const count = (st.kb ? 1 : 0) + (st.chassis ? 1 : 0) + (st.macros ? 1 : 0);
+          if (count === 3) {
+            dot.className = "dot ok";
+            txt.textContent = "All hardware ready";
+          } else if (count > 0) {
+            dot.className = "dot";
+            txt.textContent = `${count}/3 devices ready`;
+          } else {
+            dot.className = "dot err";
+            txt.textContent = "Hardware not found";
+          }
+        } catch (_) {
+          dot.className = "dot err";
+          txt.textContent = "Status unavailable";
+        }
+      }
+
+      /* =======================================================================
+         6. NAVIGATION (4 Pages: 0..3)
+         ======================================================================= */
+      const PAGE_TITLES = ["Themes", "Keyboard", "Chassis & Power", "Macros"];
+      let slideTimer = null;
+
+      function updateNavIndicator(idx) {
+        const btns = document.querySelectorAll("#nav-list .nav-item");
+        btns.forEach((b, i) => {
+          b.classList.toggle("active", i === idx);
+          b.toggleAttribute("aria-current", i === idx);
+        });
+        const active = btns[idx];
+        if (active) $("nav-indicator").style.transform = `translate3d(0, ${active.offsetTop}px, 0)`;
+      }
+
+      function goToPage(targetIdx) {
+        targetIdx = clamp(targetIdx, 0, PAGE_TITLES.length - 1);
+        if (targetIdx === state.pageIdx) return;
+        const oldIdx = state.pageIdx;
+        const dir = targetIdx > oldIdx ? 1 : -1;
+        state.pageIdx = targetIdx;
+        $("topbar-title").textContent = PAGE_TITLES[targetIdx];
+        updateNavIndicator(targetIdx);
+
+        if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; }
+        const panes = Array.from(document.querySelectorAll(".page-pane"));
+        const oldP = panes[oldIdx], newP = panes[targetIdx];
+
+        panes.forEach((p) => {
+          if (p !== oldP && p !== newP) {
+            p.classList.remove("active", "sliding", "sliding-under");
+            p.style.visibility = "";
+            p.style.transform = "";
+          }
+        });
+
+        newP.classList.remove("active", "sliding", "sliding-under");
+        newP.style.visibility = "visible";
+        newP.style.transform = `translate3d(${dir * 100}%, 0, 0)`;
+        oldP.classList.remove("active", "sliding", "sliding-under");
+        oldP.style.visibility = "visible";
+        oldP.style.transform = "translate3d(0, 0, 0)";
+        void newP.offsetWidth;
+        newP.classList.add("sliding");
+        oldP.classList.add("sliding-under");
+        newP.style.transform = "translate3d(0, 0, 0)";
+        oldP.style.transform = `translate3d(${-dir * 100}%, 0, 0)`;
+
+        slideTimer = setTimeout(() => {
+          oldP.classList.remove("sliding", "sliding-under", "active");
+          oldP.style.visibility = "";
+          oldP.style.transform = "";
+          newP.classList.remove("sliding", "sliding-under");
+          newP.classList.add("active");
+          newP.style.visibility = "";
+          newP.style.transform = "";
+          slideTimer = null;
+        }, 240);
+
+        kickAnim(true);
+      }
+      document.querySelectorAll("#nav-list .nav-item").forEach((b) =>
+        b.onclick = () => goToPage(Number(b.dataset.index))
+      );
+
+      /* =======================================================================
+         7. KEYBOARD MIRROR + ZERO-WASTE SMART ANIMATION ENGINE
+         ======================================================================= */
+      const WIN_SVG = `<svg class="k-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2.6l6-.85v5.65H1V2.6zm6.9-.98L15 .6v6.8H7.9V1.62zM1 8.4h6v5.65l-6-.85V8.4zm6.9 0H15v6.8l-7.1-1.02V8.4z"/></svg>`;
+      const kbNodes = new Map();
+      const kbLastStyle = new Map();
+      let paintMode = null; // "paint" | "erase" | null
+      let dirtyPaint = false;
+
+      function buildKeyboardDom() {
+        const host = $("kb-board");
+        host.replaceChildren();
+        kbNodes.clear();
+        kbLastStyle.clear();
+        const sx = 100 / KB_W, sy = 100 / KB_H;
+
+        const sp = document.createElement("div");
+        sp.className = "kb-space";
+        sp.style.cssText = `left:${KB_SPACE.x*sx}%;top:${KB_SPACE.y*sy}%;width:${KB_SPACE.w*sx}%;height:${KB_SPACE.h*sy}%;`;
+        host.appendChild(sp);
+
+        for (const k of KB_KEYS) {
+          const el = document.createElement("div");
+          el.className = "kb-key" + (k.sm ? " sm-r" : "");
+          el.style.cssText = `left:${k.x*sx}%;top:${k.y*sy}%;width:${k.w*sx}%;height:${k.h*sy}%;`;
+          el.innerHTML = k.icon === "win"
+            ? WIN_SVG
+            : `<span class="k-main">${k.main}</span>${k.sub ? `<span class="k-sub">${k.sub}</span>` : ""}`;
+          if (k.pinhole) {
+            const p = document.createElement("span");
+            p.className = "kb-pinhole";
+            el.appendChild(p);
+          }
+
+          const applyKey = (mode) => {
+            if (state.kb.mode !== "PerKey" || !state.perKeyUnlocked) return;
+            if (!state.kb.perKey) state.kb.perKey = {};
+            if (mode === "erase") delete state.kb.perKey[k.id];
+            else state.kb.perKey[k.id] = state.perKeyBrush.toUpperCase();
+            dirtyPaint = true;
+            markUnsaved();
+            kickAnim(true);
+            liveKb();
+            const badge = document.querySelector("#kb-controls-host .pk-count");
+            if (badge) badge.textContent = `${Object.keys(state.kb.perKey).length} keys lit`;
+          };
+
+          el.addEventListener("contextmenu", (e) => {
+            if (state.kb.mode === "PerKey" && state.perKeyUnlocked) e.preventDefault();
+          });
+          el.addEventListener("mousedown", (e) => {
+            if (state.kb.mode !== "PerKey" || !state.perKeyUnlocked) return;
+            if (e.altKey) {
+              const existing = state.kb.perKey?.[k.id];
+              if (existing) {
+                state.perKeyBrush = existing.toUpperCase();
+                renderKeyboardPage();
+                showSnack(`Picked ${state.perKeyBrush}`);
+              }
+              return;
+            }
+            paintMode = e.button === 2 ? "erase" : "paint";
+            applyKey(paintMode);
+          });
+          el.addEventListener("mouseenter", () => {
+            if (paintMode) applyKey(paintMode);
+          });
+
+          host.appendChild(el);
+          kbNodes.set(k.id, el);
+        }
+      }
+      window.addEventListener("mouseup", () => {
+        if (paintMode) {
+          paintMode = null;
+          if (dirtyPaint) {
+            dirtyPaint = false;
+            emitKbLive();
+            refreshAccent();
+          }
+        }
+      });
+
+      const SPECTRUM_PAL = [
+        [235, 92, 98], [238, 165, 92], [232, 224, 118],
+        [108, 206, 134], [96, 208, 218], [108, 152, 234], [176, 130, 226],
+      ];
+      function samplePal(ph) {
+        const n = SPECTRUM_PAL.length;
+        const f = (((ph % 1) + 1) % 1) * n;
+        const i = Math.floor(f);
+        return lerpRgb(SPECTRUM_PAL[i % n], SPECTRUM_PAL[(i + 1) % n], f - i);
+      }
+
+      let animEpoch = performance.now();
+      let reactAt = -1e9;
+      let reactParity = 0;
+      let rafId = null;
+
+      function triggerKeypress() {
+        reactAt = performance.now();
+        reactParity++;
+        kickAnim(true);
+      }
+
+      const SPEED_DUR = {
+        Breathing: { Slow: 5.6, Medium: 3.4, Fast: 1.5 },
+        Wave:      { Slow: 5.8, Medium: 3.1, Fast: 1.4 },
+        ArrowWave: { Slow: 5.4, Medium: 2.9, Fast: 1.3 },
+        Pulse:     { Slow: 2.0, Medium: 1.15, Fast: 0.55 },
+        Morph:     { Slow: 7.6, Medium: 4.4, Fast: 1.8 },
+        Scanner:   { Slow: 4.2, Medium: 2.3, Fast: 1.1 },
+        Spectrum:  { Slow: 8.6, Medium: 4.8, Fast: 2.0 },
+      };
+
+      function evalKeyColor(k, t, now) {
+        if (state.stealth) return [0, 0, 0];
+        const kb = state.kb;
+        const bright = kb.bright <= 0 ? 0 : Math.pow(kb.bright / 100, 2.2) * 0.82 + 0.18 * (kb.bright / 100);
+        if (bright <= 0) return [0, 0, 0];
+        const sc = (c, f) => [c[0] * f * bright, c[1] * f * bright, c[2] * f * bright];
+
+        if (kb.mode === "PerKey") {
+          const hex = kb.perKey?.[k.id];
+          return hex ? sc(hexToRgb(hex), 1) : [0, 0, 0];
+        }
+        const nx = (k.x + k.w * 0.5) / KB_W;
+        const ny = (k.y + k.h * 0.5) / KB_H;
+        const c1 = hexToRgb(kb.c1 || "#00FFFF");
+        const c2 = hexToRgb(kb.c2 || "#957FC7");
+        const rt = (now - reactAt) / 1000;
+        const m = kb.mode;
+
+        if (m === "Static") return sc(c1, 1);
+        if (m === "Laser") {
+          if (k.grp === "macros") return [0, 0, 0];
+          if (rt < 0 || rt > 0.72) return [0, 0, 0];
+          const d = Math.max(0, 1 - Math.abs(nx - rt / 0.72) / 0.14);
+          return sc([212, 222, 236], d * d * (1 - (rt / 0.72) * 0.25));
+        }
+
+        const p = SPEED_DUR[m]?.[kb.speed] || 3.2;
+        if (m === "Breathing") {
+          if (kb.reactive) return rt < 0 || rt > p ? [0, 0, 0] : sc(c1, Math.sin((rt / p) * Math.PI));
+          return sc(c1, 0.5 - 0.5 * Math.cos((t / p) * Math.PI * 2));
+        }
+        if (m === "Pulse") {
+          const col = kb.rainbow ? samplePal(t / 4.0) : c1;
+          if (kb.reactive) {
+            if (rt < 0 || rt > p * 2.0) return [0, 0, 0];
+            return sc(col, ((rt / (p * 0.55)) % 1) < 0.45 ? 1 : 0.12);
+          }
+          return sc(col, ((((t / p) % 1) + 1) % 1) < 0.48 ? 1 : 0.08);
+        }
+        if (m === "Spectrum") {
+          if (kb.reactive) return rt < 0 || rt > p ? [0, 0, 0] : sc(samplePal(rt / p), Math.sin((rt / p) * Math.PI));
+          return sc(samplePal(t / p), 1);
+        }
+        if (m === "Morph") {
+          if (kb.reactive) {
+            if (rt < 0 || rt > p) return [0, 0, 0];
+            const f = rt / p;
+            return sc(lerpRgb(c1, c2, f), Math.sin(f * Math.PI));
+          }
+          return sc(lerpRgb(c1, c2, 0.5 - 0.5 * Math.cos((t / p) * Math.PI * 2)), 1);
+        }
+        if (m === "Scanner") {
+          if (kb.reactive) {
+            if (rt < 0 || rt > p) return [0, 0, 0];
+            const pos = rt < p / 2 ? rt / (p / 2) : 1 - (rt - p / 2) / (p / 2);
+            const d = Math.max(0, 1 - Math.abs(nx - pos) / 0.14);
+            return sc(c1, d * d);
+          }
+          const pos = 0.5 - 0.48 * Math.cos((t / p) * Math.PI * 2);
+          const d = Math.max(0, 1 - Math.abs(nx - pos) / 0.14);
+          return sc(c1, d * d);
+        }
+        if (m === "Wave") {
+          const dir = kb.dir || "LeftToRight";
+          if (kb.reactive) {
+            if (rt < 0 || rt > p) return [0, 0, 0];
+            const pos = (dir === "LeftToRight" || dir === "TopToBottom") ? rt / p : 1 - rt / p;
+            const coord = (dir === "LeftToRight" || dir === "RightToLeft") ? nx : ny;
+            const d = Math.max(0, 1 - Math.abs(coord - pos) / 0.24);
+            return sc(kb.rainbow ? samplePal(coord - pos + 0.5) : c1, d * d);
+          }
+          const coord = dir === "LeftToRight" ? -nx : dir === "RightToLeft" ? nx : dir === "TopToBottom" ? -ny : ny;
+          const ph = t / p + coord * 0.85;
+          if (kb.rainbow) return sc(samplePal(ph), 1);
+          return sc(c1, Math.pow(0.5 + 0.5 * Math.sin(ph * Math.PI * 2), 1.2));
+        }
+        if (m === "ArrowWave") {
+          const dir = kb.dir === "RightToLeft" ? 1 : -1;
+          if (kb.reactive) {
+            if (rt < 0 || rt > p) return [0, 0, 0];
+            const prog = dir === -1 ? rt / p : 1 - rt / p;
+            const chev = nx - Math.abs(ny - 0.5) * 0.45 * dir;
+            const d = Math.max(0, 1 - Math.abs(chev - prog) / 0.22);
+            return sc(kb.rainbow ? samplePal(prog) : (reactParity % 2 === 0 ? c1 : c2), d * d);
+          }
+          const w = ((((nx + Math.abs(ny - 0.5) * 0.55) * 1.6 + (t / p) * dir) % 2) + 2) % 2;
+          if (kb.rainbow) return sc(samplePal(w * 0.5 + t * 0.2), 1);
+          return sc(lerpRgb(c1, c2, 0.5 + 0.5 * Math.cos(w * Math.PI)), 1);
+        }
+        return [0, 0, 0];
+      }
+
+      function evalChassisColor(z, t, phaseShift = 0) {
+        if (state.stealth || state.ch.bright <= 0) return [0, 0, 0];
+        const m = state.ch.bright / 100;
+        const sc = (c, f) => [c[0] * f * m, c[1] * f * m, c[2] * f * m];
+        const c1 = hexToRgb(z.c1 || "#00F0F0");
+        const c2 = hexToRgb(z.c2 || "#618CD4");
+        if (z.mode === "DefaultBlue") return sc([0, 240, 240], 1);
+        if (z.mode === "Color") return sc(c1, 1);
+        if (z.mode === "Breathing") {
+          const p = z.speed === "Slow" ? 5.0 : z.speed === "Fast" ? 1.2 : 3.0;
+          return sc(c1, 0.5 - 0.5 * Math.cos((t / p) * Math.PI * 2));
+        }
+        if (z.mode === "Pulse") {
+          const p = clamp((z.tempo || 200) / 1000, 0.06, 0.5) * 2;
+          return sc(c1, ((((t / p) % 1) + 1) % 1) < 0.5 ? 1 : 0.12);
+        }
+        if (z.mode === "Morph") {
+          const p = z.speed === "Slow" ? 8.0 : z.speed === "Fast" ? 2.0 : 5.0;
+          return sc(lerpRgb(c1, c2, 0.5 - 0.5 * Math.cos((t / p) * Math.PI * 2)), 1);
+        }
+        if (z.mode === "Spectrum" || z.mode === "RainbowWave") {
+          const p = z.speed === "Slow" ? 6.5 : z.speed === "Fast" ? 1.8 : 4.0;
+          return sc(samplePal(t / p + phaseShift), 1);
+        }
+        return sc(c1, 1);
+      }
+
+      function needsContinuousAnim(now) {
+        if (document.hidden || state.stealth) return false;
+        if (state.pageIdx === 1) {
+          const kb = state.kb;
+          if (kb.bright <= 0) return false;
+          if (kb.mode === "Static" || kb.mode === "PerKey") return false;
+          if (kb.mode === "Laser") return (now - reactAt) < 760;
+          if (kb.reactive) {
+            const p = (SPEED_DUR[kb.mode]?.[kb.speed] || 3.2) * (kb.mode === "Pulse" ? 2000 : 1000);
+            return (now - reactAt) < p + 80;
+          }
+          return true;
+        }
+        if (state.pageIdx === 2) {
+          if (state.ch.bright <= 0) return false;
+          const zones = state.ch.linked ? [state.ch.unified] : [state.ch.left, state.ch.right, state.ch.head];
+          return zones.some((z) => !["DefaultBlue", "Color"].includes(z.mode));
+        }
+        return false;
+      }
+
+      function renderAnimFrame(now) {
+        const t = (now - animEpoch) / 1000;
+
+        if (state.pageIdx === 1) {
+          for (const k of KB_KEYS) {
+            const el = kbNodes.get(k.id);
+            if (!el) continue;
+            const raw = evalKeyColor(k, t, now);
+            const sum = raw[0] + raw[1] + raw[2];
+            let sig;
+            if (sum < 8) {
+              sig = "off";
+            } else {
+              const r = Math.round(clamp(raw[0] * 0.84 + 230 * 0.16, 0, 255));
+              const g = Math.round(clamp(raw[1] * 0.84 + 234 * 0.16, 0, 255));
+              const b = Math.round(clamp(raw[2] * 0.84 + 240 * 0.16, 0, 255));
+              sig = `${r},${g},${b}`;
+            }
+            if (kbLastStyle.get(k.id) === sig) continue;
+            kbLastStyle.set(k.id, sig);
+            if (sig === "off") {
+              el.style.borderColor = "#232731";
+              el.style.boxShadow = "inset 0 1px 0 rgba(255,255,255,0.055)";
+              el.style.color = "#555c6a";
+            } else {
+              el.style.color = `rgb(${sig})`;
+              el.style.borderColor = `rgba(${sig},0.48)`;
+              el.style.boxShadow = `inset 0 1px 0 rgba(255,255,255,0.08), 0 0 6px rgba(${sig},0.24)`;
+            }
+          }
+        }
+
+        if (state.pageIdx === 2) {
+          const zoneColorStr = (key, shift) => {
+            const z = state.ch.linked ? state.ch.unified : state.ch[key];
+            const c = evalChassisColor(z, t, shift);
+            return c[0] + c[1] + c[2] < 8 ? "#232732" : `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+          };
+          const zoneOff = (key, shift) => {
+            const z = state.ch.linked ? state.ch.unified : state.ch[key];
+            const c = evalChassisColor(z, t, shift);
+            return (c[0] + c[1] + c[2]) < 8;
+          };
+          const lCol = zoneColorStr("left", 0.28);
+          const rCol = zoneColorStr("right", 0.14);
+          const hCol = zoneColorStr("head", 0);
+          const hOff = zoneOff("head", 0);
+
+          // Continuous stadium Tron ring gradient (left 0x00 -> right 0x01)
+          $("viz-stop-l1")?.setAttribute("stop-color", lCol);
+          $("viz-stop-l2")?.setAttribute("stop-color", lCol);
+          $("viz-stop-r1")?.setAttribute("stop-color", rCol);
+          $("viz-stop-r2")?.setAttribute("stop-color", rCol);
+          $("viz-bl-stop")?.setAttribute("stop-color", lCol);
+          $("viz-bl-stop")?.setAttribute("stop-opacity", zoneOff("left", 0.28) ? "0" : "0.28");
+          $("viz-br-stop")?.setAttribute("stop-color", rCol);
+          $("viz-br-stop")?.setAttribute("stop-opacity", zoneOff("right", 0.14) ? "0" : "0.28");
+
+          // Lid Alien head (0x03)
+          const headEl = $("viz-head");
+          if (headEl) {
+            headEl.setAttribute("stroke", hCol);
+            headEl.setAttribute("fill", hOff ? "#0f1218" : hCol);
+          }
+          const haloEl = $("viz-head-halo");
+          if (haloEl) {
+            haloEl.setAttribute("fill", hCol);
+            haloEl.setAttribute("opacity", hOff ? "0" : "0.30");
+          }
+
+          document.querySelectorAll("[data-ch-bar]").forEach((bar) => {
+            const key = bar.dataset.chBar;
+            const col = key === "unified" ? hCol : key === "left" ? lCol : key === "right" ? rCol : hCol;
+            if (bar.style.background !== col) bar.style.background = col;
+          });
+        }
+      }
+
+      function animLoop(now) {
+        rafId = null;
+        renderAnimFrame(now);
+        if (needsContinuousAnim(now)) rafId = requestAnimationFrame(animLoop);
+      }
+
+      function kickAnim(forcePaint = false) {
+        const now = performance.now();
+        if (forcePaint) renderAnimFrame(now);
+        if (rafId === null && needsContinuousAnim(now)) {
+          rafId = requestAnimationFrame(animLoop);
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        } else {
+          kickAnim(true);
+        }
+      });
+
+      /* =======================================================================
+         8. REUSABLE KEYBOARD & CHASSIS CONTROL RENDERERS
+         ======================================================================= */
+      function renderKbControlsInto(host, kbObj, isModal, onUpdate) {
+        const m = kbObj.mode;
+        const hasSpeed   = !["Static", "Laser", "PerKey"].includes(m);
+        const hasRainbow = ["Wave", "ArrowWave", "Pulse"].includes(m);
+        const hasC1      = ["Static", "Breathing", "Morph", "Scanner"].includes(m) || (hasRainbow && !kbObj.rainbow);
+        const hasC2      = m === "Morph" || (m === "ArrowWave" && !kbObj.rainbow);
+        const hasDir     = m === "Wave" || m === "ArrowWave";
+        const hasReact   = ["Breathing", "Wave", "ArrowWave", "Pulse", "Morph", "Scanner", "Spectrum"].includes(m);
+
+        let html = `
+          <div class="grid-2">
+            <label class="field">
+              <span>Hardware Mode</span>
+              <select class="kb-mode-sel">
+                <option value="Static" ${m==="Static"?"selected":""}>Static</option>
+                <option value="Breathing" ${m==="Breathing"?"selected":""}>Breathing</option>
+                <option value="Wave" ${m==="Wave"?"selected":""}>Wave</option>
+                <option value="ArrowWave" ${m==="ArrowWave"?"selected":""}>Arrow Wave</option>
+                <option value="Pulse" ${m==="Pulse"?"selected":""}>Pulse</option>
+                <option value="Morph" ${m==="Morph"?"selected":""}>Morph</option>
+                <option value="Scanner" ${m==="Scanner"?"selected":""}>Scanner</option>
+                <option value="Laser" ${m==="Laser"?"selected":""}>Laser</option>
+                <option value="Spectrum" ${m==="Spectrum"?"selected":""}>Spectrum</option>
+                <option value="PerKey" ${m==="PerKey"?"selected":""}>Per-Key</option>
+              </select>
+            </label>
+            <label class="field ${hasSpeed ? "" : "hidden"}">
+              <span>Speed</span>
+              <select class="kb-speed-sel">
+                <option value="Slow" ${kbObj.speed==="Slow"?"selected":""}>Slow</option>
+                <option value="Medium" ${(kbObj.speed||"Medium")==="Medium"?"selected":""}>Medium</option>
+                <option value="Fast" ${kbObj.speed==="Fast"?"selected":""}>Fast</option>
+              </select>
+            </label>
+          </div>`;
+
+        if (m === "Laser") {
+          html += `<div class="note">Built-in silver key-reactive laser on the main matrix (ignores Macro A–D). Press any key or click <strong>Preview keypress</strong> to preview.</div>`;
+        } else if (m === "PerKey") {
+          html += `
+            <div class="well">
+              <div class="card-head">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div class="color-pill">
+                    <input type="color" class="pk-brush" value="${esc(state.perKeyBrush.toLowerCase())}" />
+                    <span class="pk-brush-hex">${esc(state.perKeyBrush.toUpperCase())}</span>
+                  </div>
+                  <div class="pk-swatches">
+                    ${BRUSH_PRESETS.map((c) => `<button type="button" class="pk-swatch ${state.perKeyBrush.toUpperCase()===c?"active":""}" data-sw="${c}" style="background:${c};" aria-label="Brush ${c}"></button>`).join("")}
+                  </div>
+                  ${!isModal ? `
+                  <label class="m3-switch">
+                    <input type="checkbox" class="pk-unlock" ${state.perKeyUnlocked ? "checked" : ""} />
+                    <span class="m3-track"><span class="m3-thumb"></span></span>
+                    <span style="font-size:12px;">Unlock Painting</span>
+                  </label>` : ""}
+                </div>
+                <span class="badge mono pk-count">${Object.keys(kbObj.perKey || {}).length} keys lit</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${Object.entries(KEY_GROUPS).map(([gk, g]) => `<button type="button" class="btn xs pk-grp" data-grp="${gk}">${g.label}</button>`).join("")}
+                <button type="button" class="btn xs danger pk-clear">Clear All</button>
+              </div>
+              ${!isModal ? `<span class="caption">Tip: When unlocked, left-drag paints, right-drag erases, and Alt+click picks a key's color.</span>` : ""}
+            </div>`;
+        } else {
+          if (hasC1 || hasC2) {
+            html += `
+              <div class="grid-2">
+                <label class="field ${hasC1 ? "" : "hidden"}">
+                  <span>Color 1</span>
+                  <div class="color-pill"><input type="color" class="kb-c1" value="${esc((kbObj.c1||"#00FFFF").toLowerCase())}" /><span>${esc((kbObj.c1||"#00FFFF").toUpperCase())}</span></div>
+                </label>
+                <label class="field ${hasC2 ? "" : "hidden"}">
+                  <span>Color 2</span>
+                  <div class="color-pill"><input type="color" class="kb-c2" value="${esc((kbObj.c2||"#957FC7").toLowerCase())}" /><span>${esc((kbObj.c2||"#957FC7").toUpperCase())}</span></div>
+                </label>
+              </div>`;
+          }
+          if (hasDir || hasRainbow || hasReact) {
+            html += `<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">`;
+            if (hasDir) {
+              html += `
+                <label class="field" style="min-width:190px;">
+                  <span>Direction</span>
+                  <select class="kb-dir-sel">
+                    <option value="RightToLeft" ${kbObj.dir==="RightToLeft"?"selected":""}>Right → Left</option>
+                    <option value="LeftToRight" ${(kbObj.dir||"LeftToRight")==="LeftToRight"?"selected":""}>Left → Right</option>
+                    ${m === "Wave" ? `<option value="BottomToTop" ${kbObj.dir==="BottomToTop"?"selected":""}>Bottom → Top</option>` : ""}
+                    ${m === "Wave" ? `<option value="TopToBottom" ${kbObj.dir==="TopToBottom"?"selected":""}>Top → Bottom</option>` : ""}
+                  </select>
+                </label>`;
+            }
+            if (hasRainbow) {
+              html += `
+                <label class="m3-switch" style="padding-top:12px;">
+                  <input type="checkbox" class="kb-rainbow" ${kbObj.rainbow ? "checked" : ""} />
+                  <span class="m3-track"><span class="m3-thumb"></span></span>
+                  <span>${m === "ArrowWave" ? "Rainbow vs Dual-Color" : "Rainbow"}</span>
+                </label>`;
+            }
+            if (hasReact) {
+              html += `
+                <label class="m3-switch" style="padding-top:12px;">
+                  <input type="checkbox" class="kb-react" ${kbObj.reactive ? "checked" : ""} />
+                  <span class="m3-track"><span class="m3-thumb"></span></span>
+                  <span>${m === "Pulse" ? "Reactive Burst" : "Reactive on Keypress"}</span>
+                </label>`;
+            }
+            html += `</div>`;
+          }
+        }
+
+        host.innerHTML = html;
+
+        host.querySelector(".kb-mode-sel").onchange = (e) => {
+          kbObj.mode = e.target.value;
+          if (kbObj.mode === "ArrowWave" && (kbObj.dir === "BottomToTop" || kbObj.dir === "TopToBottom")) kbObj.dir = "LeftToRight";
+          if (!isModal && kbObj.mode !== "PerKey") state.perKeyUnlocked = false;
+          animEpoch = performance.now();
+          onUpdate(true);
+        };
+        const spEl = host.querySelector(".kb-speed-sel");
+        if (spEl) spEl.onchange = (e) => { kbObj.speed = e.target.value; onUpdate(false); };
+        const dirEl = host.querySelector(".kb-dir-sel");
+        if (dirEl) dirEl.onchange = (e) => { kbObj.dir = e.target.value; onUpdate(false); };
+        const rbEl = host.querySelector(".kb-rainbow");
+        if (rbEl) rbEl.onchange = (e) => { kbObj.rainbow = e.target.checked; onUpdate(true); };
+        const reEl = host.querySelector(".kb-react");
+        if (reEl) reEl.onchange = (e) => { kbObj.reactive = e.target.checked; onUpdate(true); };
+        const c1El = host.querySelector(".kb-c1");
+        if (c1El) c1El.oninput = (e) => {
+          kbObj.c1 = e.target.value.toUpperCase();
+          e.target.parentElement.querySelector("span").textContent = kbObj.c1;
+          onUpdate(false);
+        };
+        const c2El = host.querySelector(".kb-c2");
+        if (c2El) c2El.oninput = (e) => {
+          kbObj.c2 = e.target.value.toUpperCase();
+          e.target.parentElement.querySelector("span").textContent = kbObj.c2;
+          onUpdate(false);
+        };
+
+        const setBrush = (hex) => {
+          state.perKeyBrush = hex.toUpperCase();
+          const b = host.querySelector(".pk-brush");
+          if (b) b.value = state.perKeyBrush.toLowerCase();
+          const h = host.querySelector(".pk-brush-hex");
+          if (h) h.textContent = state.perKeyBrush;
+          host.querySelectorAll(".pk-swatch").forEach((sw) => sw.classList.toggle("active", sw.dataset.sw === state.perKeyBrush));
+        };
+        const brEl = host.querySelector(".pk-brush");
+        if (brEl) brEl.oninput = (e) => setBrush(e.target.value);
+        host.querySelectorAll(".pk-swatch").forEach((sw) => sw.onclick = () => setBrush(sw.dataset.sw));
+        const unlEl = host.querySelector(".pk-unlock");
+        if (unlEl) unlEl.onchange = (e) => { state.perKeyUnlocked = e.target.checked; syncKbShellLock(); };
+        host.querySelectorAll(".pk-grp").forEach((b) => b.onclick = () => {
+          const ids = KEY_GROUPS[b.dataset.grp].ids;
+          if (!kbObj.perKey) kbObj.perKey = {};
+          ids.forEach((id) => { kbObj.perKey[id] = state.perKeyBrush.toUpperCase(); });
+          onUpdate(true);
+        });
+        const clrEl = host.querySelector(".pk-clear");
+        if (clrEl) clrEl.onclick = () => { kbObj.perKey = {}; onUpdate(true); };
+      }
+
+      function chZoneCardHtml(key, title, z, isLinked) {
+        const m = z.mode || "DefaultBlue";
+        const showC1 = ["Color", "Morph", "Pulse", "Breathing"].includes(m);
+        const showC2 = m === "Morph";
+        const showSp = ["Morph", "Breathing", "Spectrum", "RainbowWave"].includes(m);
+        const showTempo = m === "Pulse";
+        const modes = isLinked
+          ? ["DefaultBlue", "Color", "Morph", "Pulse", "Breathing", "Spectrum", "RainbowWave"]
+          : ["DefaultBlue", "Color", "Morph", "Pulse", "Breathing", "Spectrum"];
+        return `
+          <div class="well ch-card" data-z="${key}">
+            <div class="card-head"><h3>${title}</h3></div>
+            <div class="zone-live-bar" data-ch-bar="${key}"></div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Mode</span>
+                <select class="ch-m">${modes.map((x) => `<option value="${x}" ${x===m?"selected":""}>${x.replace(/([a-z])([A-Z])/g, "$1 $2")}</option>`).join("")}</select>
+              </label>
+              <label class="field ${showSp ? "" : "hidden"}">
+                <span>Speed</span>
+                <select class="ch-sp">${["Slow","Medium","Fast"].map((s) => `<option ${s===(z.speed||"Medium")?"selected":""}>${s}</option>`).join("")}</select>
+              </label>
+              <label class="field ${showTempo ? "" : "hidden"}">
+                <span>Pulse Tempo (${z.tempo || 200} ms)</span>
+                <input type="range" class="slider ch-tempo" min="60" max="250" step="10" value="${z.tempo || 200}" />
+              </label>
+            </div>
+            ${showC1 ? `
+            <div class="grid-2">
+              <label class="field">
+                <span>Color 1</span>
+                <div class="color-pill"><input type="color" class="ch-c1" value="${esc((z.c1||"#00F0F0").toLowerCase())}" /><span>${esc((z.c1||"#00F0F0").toUpperCase())}</span></div>
+              </label>
+              <label class="field ${showC2 ? "" : "hidden"}">
+                <span>Color 2</span>
+                <div class="color-pill"><input type="color" class="ch-c2" value="${esc((z.c2||"#618CD4").toLowerCase())}" /><span>${esc((z.c2||"#618CD4").toUpperCase())}</span></div>
+              </label>
+            </div>` : ""}
+          </div>`;
+      }
+
+      function renderChassisInto(host, chObj, onUpdate) {
+        host.innerHTML = chObj.linked
+          ? chZoneCardHtml("unified", "All 3 Zones Linked (0x00 · 0x01 · 0x03)", chObj.unified, true)
+          : `<div class="grid-3">${
+              chZoneCardHtml("left",  "Left Rear Ring (0x00)", chObj.left, false) +
+              chZoneCardHtml("right", "Right Rear Ring (0x01)", chObj.right, false) +
+              chZoneCardHtml("head",  "Lid Alien Head (0x03)", chObj.head, false)
+            }</div>`;
+
+        host.querySelectorAll(".ch-card").forEach((box) => {
+          const z = chObj[box.dataset.z];
+          box.querySelector(".ch-m").onchange = (e) => { z.mode = e.target.value; onUpdate(true); };
+          const sp = box.querySelector(".ch-sp");
+          if (sp) sp.onchange = (e) => { z.speed = e.target.value; onUpdate(false); };
+          const tp = box.querySelector(".ch-tempo");
+          if (tp) tp.oninput = (e) => {
+            z.tempo = Number(e.target.value);
+            e.target.parentElement.querySelector("span").textContent = `Pulse Tempo (${z.tempo} ms)`;
+            onUpdate(false);
+          };
+          const c1 = box.querySelector(".ch-c1");
+          if (c1) c1.oninput = (e) => {
+            z.c1 = e.target.value.toUpperCase();
+            e.target.parentElement.querySelector("span").textContent = z.c1;
+            onUpdate(false);
+          };
+          const c2 = box.querySelector(".ch-c2");
+          if (c2) c2.oninput = (e) => {
+            z.c2 = e.target.value.toUpperCase();
+            e.target.parentElement.querySelector("span").textContent = z.c2;
+            onUpdate(false);
+          };
+        });
+      }
+
+      /* =======================================================================
+         9. PAGE RENDERERS
+         ======================================================================= */
+      function themePreview(t) {
+        const kbCol = (k) => {
+          const m = t.kb.mode;
+          const nx = k.x / KB_W;
+          const ny = k.y / KB_H;
+          if (m === "PerKey") return t.kb.perKey?.[k.id] || "#1b1e26";
+          if (m === "Spectrum" || (t.kb.rainbow && ["Wave", "ArrowWave", "Pulse"].includes(m))) {
+            return rgbToHex(samplePal(nx));
+          }
+          if (m === "Wave") {
+            const c1 = hexToRgb(t.kb.c1);
+            const f = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(nx * Math.PI * 2.2), 1.3);
+            return rgbToHex(c1.map((v) => v * f));
+          }
+          if (m === "ArrowWave") {
+            const chev = Math.abs(ny - 0.5) * 0.55 + nx;
+            return rgbToHex(lerpRgb(hexToRgb(t.kb.c1), hexToRgb(t.kb.c2), 0.5 + 0.5 * Math.cos(chev * Math.PI * 2)));
+          }
+          if (m === "Scanner") {
+            const d = Math.max(0.12, 1 - Math.abs(nx - 0.5) / 0.2);
+            return rgbToHex(hexToRgb(t.kb.c1).map((v) => v * d * d));
+          }
+          if (m === "Morph") return rgbToHex(lerpRgb(hexToRgb(t.kb.c1), hexToRgb(t.kb.c2), nx));
+          if (m === "Breathing") {
+            const f = 0.42 + 0.58 * (1 - Math.abs(nx - 0.5) * 0.9);
+            return rgbToHex(hexToRgb(t.kb.c1).map((v) => v * f));
+          }
+          if (m === "Pulse") return rgbToHex(hexToRgb(t.kb.c1));
+          if (m === "Laser") {
+            if (k.grp === "macros") return "#1b1e26";
+            const d = Math.max(0.18, 1 - Math.abs(nx - 0.55) / 0.24);
+            return rgbToHex([212 * d, 222 * d, 236 * d]);
+          }
+          return t.kb.c1;
+        };
+        const zone = (z) => z.mode === "DefaultBlue" ? "#00F0F0" : ["Spectrum", "RainbowWave"].includes(z.mode) ? "#957FC7" : z.c1;
+        const zones = ["left", "head", "right"].map((n) => zone(t.ch.linked ? t.ch.unified : t.ch[n]));
+        const keys = KB_KEYS.map((k) => `<rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx=".12" fill="${esc(kbCol(k))}"/>`).join("");
+        const space = `<rect x="${KB_SPACE.x}" y="${KB_SPACE.y}" width="${KB_SPACE.w}" height="${KB_SPACE.h}" rx=".12" fill="#14171f" stroke="#242934" stroke-width="0.04"/><line x1="${KB_SPACE.x + KB_SPACE.w * 0.36}" y1="${KB_SPACE.y + KB_SPACE.h * 0.5}" x2="${KB_SPACE.x + KB_SPACE.w * 0.64}" y2="${KB_SPACE.y + KB_SPACE.h * 0.5}" stroke="#2a303d" stroke-width="0.05" stroke-linecap="round"/>`;
+        const bars = zones.map((c, i) => `<rect x="${i * 6.55}" y="6.75" width="6.25" height=".18" rx=".09" fill="${esc(c)}"/>`).join("");
+        return `<svg viewBox="0 0 ${KB_W} 7" aria-hidden="true"><g opacity="${0.38 + 0.62 * t.kb.bright / 100}">${keys}</g>${space}<g opacity="${0.38 + 0.62 * t.ch.bright / 100}">${bars}</g></svg>`;
+      }
+
+      function renderThemesPage() {
+        const host = $("themes-grid");
+        const active = state.themes.find((t) => t.id === state.activeThemeId);
+        $("active-theme-pill").textContent = active ? active.name : "Custom";
+
+        host.innerHTML = state.themes.map((t, idx) => {
+          const isAct = t.id === state.activeThemeId;
+          const kbSummary = t.kb.mode === "PerKey" ? `Per-Key (${Object.keys(t.kb.perKey || {}).length})` : t.kb.mode;
+          return `
+            <div class="theme-card ${isAct ? "active" : ""}">
+              <button type="button" class="theme-preview" data-t-apply="${idx}" aria-label="Apply ${esc(t.name)}">${themePreview(t)}</button>
+              <div class="theme-body">
+                <div class="card-head">
+                  <strong style="font-size:15px;">${esc(t.name)}</strong>
+                  ${isAct ? `<span class="badge tonal">Active</span>` : ""}
+                </div>
+                <span class="theme-meta">${esc(kbSummary)} keyboard · ${t.ch.linked ? "chassis linked" : "3 chassis zones"}${isCustomPwr(t.pwr || STOCK_PWR_SLOTS) ? " · custom power" : ""}</span>
+                <div class="theme-actions">
+                  <button type="button" class="btn xs primary" data-t-apply="${idx}">Apply</button>
+                  <button type="button" class="btn xs tonal" data-t-edit="${idx}">Edit</button>
+                  <button type="button" class="btn xs ghost" data-t-dup="${idx}">Duplicate</button>
+                  ${state.themes.length > 1 ? `<button type="button" class="btn xs danger" data-t-del="${idx}" style="margin-left:auto;">Delete</button>` : ""}
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+
+        host.querySelectorAll("[data-t-apply]").forEach((b) => b.onclick = () => applyThemeByIndex(Number(b.dataset.tApply)));
+        host.querySelectorAll("[data-t-edit]").forEach((b) => b.onclick = () => openThemeModal(Number(b.dataset.tEdit)));
+        host.querySelectorAll("[data-t-dup]").forEach((b) => b.onclick = () => {
+          const src = state.themes[Number(b.dataset.tDup)];
+          const copy = structuredClone(src);
+          copy.id = "theme-" + Date.now();
+          copy.name = `${src.name} (Copy)`;
+          state.themes.push(copy);
+          saveStore();
+          renderThemesPage();
+          window.rgbSyncExtrasThemes?.();
+          showSnack(`Duplicated "${src.name}".`);
+        });
+        host.querySelectorAll("[data-t-del]").forEach((b) => b.onclick = () => {
+          if (state.themes.length <= 1) return;
+          const wasActive = state.activeThemeId;
+          const idx = Number(b.dataset.tDel);
+          const removed = state.themes.splice(idx, 1)[0];
+          if (removed.id === state.activeThemeId) state.activeThemeId = "custom";
+          saveStore();
+          renderThemesPage();
+          window.rgbSyncExtrasThemes?.();
+          showSnack(`Deleted "${removed.name}".`, () => {
+            state.themes.splice(idx, 0, removed);
+            state.activeThemeId = wasActive;
+            saveStore();
+            renderThemesPage();
+            window.rgbSyncExtrasThemes?.();
+          });
+        });
+      }
+
+      function applyThemeByIndex(idx) {
+        const t = state.themes[idx];
+        if (!t) return;
+        state.activeThemeId = t.id;
+        state.kb = structuredClone(t.kb);
+        state.ch = structuredClone(t.ch);
+        state.pwr = stagePwr(t.pwr || STOCK_PWR_SLOTS);
+        state.perKeyUnlocked = false;
+        animEpoch = performance.now();
+        saveStore();
+        markUnsaved();
+        emitKbLive();       // already applies keyboard brightness on MCU
+        emitChassisLive();
+        renderThemesPage();
+        renderKeyboardPage();
+        renderChassisPowerPage();
+        refreshAccent();
+        kickAnim(true);
+        showSnack(`Applied "${t.name}".`);
+      }
+
+      function syncKbShellLock() {
+        const shell = $("kb-shell");
+        const canPaint = state.kb.mode === "PerKey" && state.perKeyUnlocked;
+        shell.classList.toggle("paintable", canPaint);
+        shell.classList.toggle("locked", !canPaint);
+        $("kb-mirror-state").textContent = state.kb.mode === "PerKey"
+          ? (state.perKeyUnlocked ? "Painting Unlocked · Drag/Erase" : "Per-Key Locked · Use Groups or Unlock")
+          : "Non-clickable · Global Mode";
+      }
+
+      function renderKeyboardPage() {
+        const kb = state.kb;
+        $("kb-mode-label").textContent = kb.mode === "ArrowWave" ? "Arrow Wave" : kb.mode === "PerKey" ? "Per-Key" : kb.mode;
+        const isReactive = kb.mode === "Laser" || (kb.reactive && !["Static", "PerKey"].includes(kb.mode));
+        $("btn-trigger-key").classList.toggle("hidden", !isReactive);
+        syncKbShellLock();
+
+        renderKbControlsInto($("kb-controls-host"), state.kb, false, (rerender) => {
+          markUnsaved();
+          liveKb();
+          refreshAccent();
+          kickAnim(true);
+          if (rerender) renderKeyboardPage();
+        });
+
+        $("kb-bright-slider").value = kb.bright;
+        $("kb-bright-pct").textContent = `${kb.bright}%`;
+        $("chk-mirror-chassis").checked = state.settings.fnMirror;
+        kickAnim(true);
+      }
+
+      function pwrDotStyle(s) {
+        if (s.mode === "breathing") return `background:linear-gradient(135deg, ${esc(s.c1)}, ${esc(s.c2)});`;
+        if (s.mode === "pulse") return `background:${esc(s.c1)};box-shadow:0 0 8px ${esc(s.c1)};`;
+        return `background:${esc(s.c1)};`;
+      }
+
+      function renderChassisPowerPage() {
+        $("chk-ch-link").checked = state.ch.linked;
+        $("ch-bright-slider").value = state.ch.bright;
+        $("ch-bright-val").textContent = `${state.ch.bright}%`;
+
+        renderChassisInto($("ch-zones-host"), state.ch, (rerender) => {
+          markUnsaved();
+          liveCh();
+          kickAnim(true);
+          if (rerender) renderChassisPowerPage();
+        });
+
+        const grid = $("pwr-nvram-grid");
+        grid.innerHTML = state.pwr.map((s, idx) => `
+          <div class="nvram-card ${s.staged ? "staged" : ""}" data-pi="${idx}">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span class="pwr-preview-dot" style="${pwrDotStyle(s)}"></span>
+                <span class="badge mono">${esc(s.id)}</span>
+                <strong style="font-size:12.5px;">${esc(s.name)}</strong>
+              </div>
+              ${s.staged ? `<span class="badge warn">Staged</span>` : `<span class="badge">Synced</span>`}
+            </div>
+            <label class="field">
+              <span>Mode</span>
+              <select class="pw-mode">
+                <option value="solid" ${s.mode==="solid"?"selected":""}>Solid</option>
+                <option value="breathing" ${s.mode==="breathing"?"selected":""}>Breathing</option>
+                <option value="pulse" ${s.mode==="pulse"?"selected":""}>Pulse</option>
+              </select>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Color 1</span>
+                <div class="color-pill"><input type="color" class="pw-c1" value="${esc(s.c1.toLowerCase())}" /><span>${esc(s.c1)}</span></div>
+              </label>
+              <label class="field ${s.mode === "breathing" ? "" : "hidden"}">
+                <span>Color 2</span>
+                <div class="color-pill"><input type="color" class="pw-c2" value="${esc(s.c2.toLowerCase())}" /><span>${esc(s.c2)}</span></div>
+              </label>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;">
+              <span class="caption" style="font-size:11px;">${esc(s.stock)}</span>
+              <button type="button" class="btn xs ${s.staged ? "primary" : "tonal"} pw-apply">Write to button</button>
+            </div>
+          </div>`).join("");
+
+        const syncApply = () => {
+          const n = state.pwr.filter((x) => x.staged).length;
+          $("btn-apply-all-pwr").disabled = !n;
+          $("btn-apply-all-pwr").textContent = n ? `Apply ${n} change${n === 1 ? "" : "s"}` : "No changes to apply";
+        };
+        syncApply();
+
+        grid.querySelectorAll(".nvram-card").forEach((card) => {
+          const idx = Number(card.dataset.pi);
+          const s = state.pwr[idx];
+          const dot = card.querySelector(".pwr-preview-dot");
+          card.querySelector(".pw-mode").onchange = (e) => { s.mode = e.target.value; s.staged = true; renderChassisPowerPage(); };
+          card.querySelector(".pw-c1").oninput = (e) => {
+            s.c1 = e.target.value.toUpperCase();
+            s.staged = true;
+            e.target.parentElement.querySelector("span").textContent = s.c1;
+            dot.setAttribute("style", pwrDotStyle(s));
+            card.classList.add("staged");
+            syncApply();
+          };
+          const c2 = card.querySelector(".pw-c2");
+          if (c2) c2.oninput = (e) => {
+            s.c2 = e.target.value.toUpperCase();
+            s.staged = true;
+            e.target.parentElement.querySelector("span").textContent = s.c2;
+            dot.setAttribute("style", pwrDotStyle(s));
+            card.classList.add("staged");
+            syncApply();
+          };
+          card.querySelector(".pw-apply").onclick = async (e) => {
+            const btn = e.currentTarget;
+            btn.textContent = "Writing…";
+            btn.disabled = true;
+            const res = await invokeSafe("set_power_slot", { slot: s });
+            if (res === false) { renderChassisPowerPage(); return; }
+            recordPwr([s]);
+            renderChassisPowerPage();
+            showSnack(`Committed ${s.id} (${s.name}) to NVRAM.`);
+          };
+        });
+
+        kickAnim(true);
+      }
+
+      function buildMacroOptions(selected) {
+        const g = (lbl, arr) =>
+          `<optgroup label="${esc(lbl)}">${arr.map(([v, l]) => `<option value="${esc(v)}" ${v===selected?"selected":""}>${esc(l)}</option>`).join("")}</optgroup>`;
+        return [
+          g("Lighting", [
+            ["CycleKbMode", "Cycle Keyboard Mode"],
+            ["CycleThemes", "Cycle Themes"],
+            ["StepBrightness", "Step Brightness (Fn+F12)"],
+            ["ToggleChassisSync", "Toggle Chassis Sync"],
+            ["StealthToggle", "Instant Turn Lights Off"],
+            ["ToggleReactive", "Toggle Reactive Mode"],
+          ]),
+          g("My Themes", state.themes.map((t) => ["Theme:" + t.id, t.name])),
+          g("Keyboard Keys", [
+            ["SendKeys", "Press a key or shortcut"],
+            ["OpenApp", "Open this app"],
+            ["VolumeUp", "Volume Up"],
+            ["VolumeDown", "Volume Down"],
+          ]),
+          g("Media", [
+            ["MediaPlayPause", "Play / Pause"],
+            ["MediaNext", "Next Track"],
+            ["MediaPrev", "Previous Track"],
+            ["MediaStop", "Stop Media"],
+            ["VolumeMute", "Volume Mute"],
+          ]),
+          g("Launch Apps", [
+            ["LaunchCmd", "Command Prompt (cmd.exe)"],
+            ["LaunchWT", "Windows Terminal (wt.exe)"],
+            ["LaunchPS", "PowerShell"],
+            ["LaunchTaskMgr", "Task Manager"],
+            ["CustomCmd", "Custom Command / App"],
+          ]),
+          g("Other", [["None", "Disabled (None)"]]),
+        ].join("");
+      }
+
+      function executeMacroAction(key, gesture) {
+        const bind = state.macros?.[key]?.[gesture];
+        if (!bind) return;
+        const act = bind.action;
+        if (act.startsWith("Theme:")) {
+          window.rgbTheme(act.slice(6));
+        } else if (act === "CycleKbMode") {
+          const order = ["Static","Breathing","Wave","ArrowWave","Pulse","Morph","Scanner","Laser","Spectrum"];
+          const next = order[(order.indexOf(state.kb.mode) + 1) % order.length];
+          state.kb.mode = next;
+          animEpoch = performance.now();
+          markUnsaved();
+          emitKbLive();
+          renderKeyboardPage();
+          refreshAccent();
+          showSnack(`Macro ${key.toUpperCase()} → ${next}`);
+        } else if (act === "CycleThemes") {
+          const idx = state.themes.findIndex((t) => t.id === state.activeThemeId);
+          applyThemeByIndex((idx + 1) % state.themes.length);
+        } else if (act === "StepBrightness") {
+          cycleFnF12();
+        } else if (act === "ToggleChassisSync") {
+          state.settings.fnMirror = !state.settings.fnMirror;
+          saveStore();
+          $("chk-mirror-chassis").checked = state.settings.fnMirror;
+          $("set-fn-mirror").checked = state.settings.fnMirror;
+          showSnack(`Fn+F12 Chassis Mirror ${state.settings.fnMirror ? "ON" : "OFF"}`);
+        } else if (act === "StealthToggle") {
+          toggleStealth();
+        } else if (act === "ToggleReactive") {
+          if (!["Static", "Laser", "PerKey"].includes(state.kb.mode)) {
+            state.kb.reactive = !state.kb.reactive;
+            markUnsaved();
+            emitKbLive();
+            renderKeyboardPage();
+            showSnack(`Reactive mode ${state.kb.reactive ? "ON" : "OFF"}`);
+          } else showSnack("Reactive toggle applies to animated modes.");
+        } else if (act === "None") {
+          showSnack(`Macro ${key.toUpperCase()} (${gesture}) is disabled.`);
+        } else {
+          invokeSafe("run_macro_action", { action: act, custom: bind.custom || "" });
+          showSnack(`Triggered ${act === "CustomCmd" && bind.custom ? bind.custom : act}`);
+        }
+      }
+
+      function renderMacrosPage() {
+        $("macro-hold-slider").value = state.holdMs;
+        $("macro-hold-val").textContent = `${state.holdMs}ms`;
+        const defs = [["a","Macro A","0x004C"],["b","Macro B","0x004D"],["c","Macro C","0x004E"],["d","Macro D","0x004F"]];
+        $("macros-grid").innerHTML = defs.map(([k, title, code]) => {
+          const m = state.macros[k];
+          const slotHtml = (g, lbl, obj) => `
+            <div class="macro-slot">
+              <div class="macro-row">
+                <span class="badge mono">${lbl}</span>
+                <select class="m-sel" data-k="${k}" data-g="${g}">${buildMacroOptions(obj.action)}</select>
+                <button type="button" class="btn xs tonal m-test" data-k="${k}" data-g="${g}">${g==="tap"?"Test Tap":"Test Hold"}</button>
+              </div>
+              <input type="text" class="m-cust ${["CustomCmd","SendKeys"].includes(obj.action)?"":"hidden"}" data-k="${k}" data-g="${g}" value="${esc(obj.custom)}" placeholder="${obj.action === "SendKeys" ? "e.g. ctrl+shift+m" : "e.g. C:\\Windows\\notepad.exe or wt.exe"}" />
+            </div>`;
+          return `
+            <div class="macro-card">
+              <div class="card-head"><h3>${title}</h3><span class="badge mono">${code}</span></div>
+              ${slotHtml("tap", "Tap", m.tap)}
+              ${slotHtml("long", "Hold", m.long)}
+            </div>`;
+        }).join("");
+
+        $("macros-grid").querySelectorAll(".m-sel").forEach((sel) => sel.onchange = () => {
+          const { k, g } = sel.dataset;
+          state.macros[k][g].action = sel.value;
+          const inp = $("macros-grid").querySelector(`.m-cust[data-k="${k}"][data-g="${g}"]`);
+          inp.classList.toggle("hidden", !["CustomCmd", "SendKeys"].includes(sel.value));
+          inp.placeholder = sel.value === "SendKeys" ? "e.g. ctrl+shift+m" : "e.g. C:\\Windows\\notepad.exe or wt.exe";
+          saveStore();
+          showSnack(`Updated Macro ${k.toUpperCase()} (${g === "tap" ? "Tap" : "Hold"}).`);
+        });
+        $("macros-grid").querySelectorAll(".m-cust").forEach((inp) => inp.oninput = () => {
+          state.macros[inp.dataset.k][inp.dataset.g].custom = inp.value;
+          saveStore();
+        });
+        $("macros-grid").querySelectorAll(".m-test").forEach((b) => b.onclick = () => executeMacroAction(b.dataset.k, b.dataset.g));
+      }
+
+      /* =======================================================================
+         10. THEME EDITOR MODAL
+         ======================================================================= */
+      let modalIdx = -1;
+      let modalDraft = null;
+
+      function openThemeModal(idx) {
+        modalIdx = idx;
+        modalDraft = idx >= 0
+          ? structuredClone(state.themes[idx])
+          : {
+              id: "theme-" + Date.now(), name: `Custom Theme ${state.themes.length + 1}`,
+              kb: structuredClone(state.kb), ch: structuredClone(state.ch),
+              pwr: structuredClone(state.pwr.map(({ staged, ...rest }) => rest)), pwrCustom: false,
+            };
+        $("tm-name").value = modalDraft.name;
+        $("tm-mode-note").textContent = idx >= 0 ? `Editing "${modalDraft.name}"` : "Creating new theme";
+        setThemeModalTab("keyboard");
+        syncThemeModal();
+        $("theme-modal").classList.remove("hidden");
+      }
+      function closeThemeModal() { $("theme-modal").classList.add("hidden"); modalDraft = null; }
+      function setThemeModalTab(tab) {
+        document.querySelectorAll("#tm-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        ["keyboard", "chassis", "power"].forEach((t) => $(`tm-pane-${t}`).classList.toggle("hidden", t !== tab));
+      }
+      function syncThemeModal() {
+        if (!modalDraft) return;
+        $("tm-kb-b-slider").value = modalDraft.kb.bright;
+        $("tm-kb-b-val").textContent = `${modalDraft.kb.bright}%`;
+        renderKbControlsInto($("tm-kb-controls"), modalDraft.kb, true, (r) => { if (r) syncThemeModal(); });
+
+        $("tm-ch-link").checked = modalDraft.ch.linked;
+        $("tm-ch-b-slider").value = modalDraft.ch.bright;
+        $("tm-ch-b-val").textContent = `${modalDraft.ch.bright}%`;
+        renderChassisInto($("tm-ch-controls"), modalDraft.ch, (r) => { if (r) syncThemeModal(); });
+
+        $("tm-pwr-controls").innerHTML = modalDraft.pwr.map((s, si) => `
+          <div class="well" style="padding:10px 12px;gap:8px;">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge mono">${esc(s.id)}</span>
+                <strong style="font-size:12px;">${esc(s.name)}</strong>
+              </div>
+            </div>
+            <div class="grid-3">
+              <select class="tmp-m" data-si="${si}">
+                <option value="solid" ${s.mode==="solid"?"selected":""}>Solid</option>
+                <option value="breathing" ${s.mode==="breathing"?"selected":""}>Breathing</option>
+                <option value="pulse" ${s.mode==="pulse"?"selected":""}>Pulse</option>
+              </select>
+              <div class="color-pill"><input type="color" class="tmp-c1" data-si="${si}" value="${esc(s.c1.toLowerCase())}" /><span>${esc(s.c1)}</span></div>
+              <div class="color-pill ${s.mode==="breathing"?"":"hidden"}"><input type="color" class="tmp-c2" data-si="${si}" value="${esc(s.c2.toLowerCase())}" /><span>${esc(s.c2)}</span></div>
+            </div>
+          </div>`).join("");
+
+        $("tm-pwr-controls").querySelectorAll(".tmp-m").forEach((el) => el.onchange = () => {
+          modalDraft.pwr[Number(el.dataset.si)].mode = el.value; modalDraft.pwrCustom = true; syncThemeModal();
+        });
+        $("tm-pwr-controls").querySelectorAll(".tmp-c1").forEach((el) => el.oninput = () => {
+          const v = el.value.toUpperCase();
+          modalDraft.pwr[Number(el.dataset.si)].c1 = v; modalDraft.pwrCustom = true;
+          el.parentElement.querySelector("span").textContent = v;
+        });
+        $("tm-pwr-controls").querySelectorAll(".tmp-c2").forEach((el) => el.oninput = () => {
+          const v = el.value.toUpperCase();
+          modalDraft.pwr[Number(el.dataset.si)].c2 = v; modalDraft.pwrCustom = true;
+          el.parentElement.querySelector("span").textContent = v;
+        });
+      }
+
+      /* =======================================================================
+         11. GLOBAL ACTIONS
+         ======================================================================= */
+      function toggleStealth() {
+        state.stealth = !state.stealth;
+        $("btn-stealth").classList.toggle("active", state.stealth);
+        $("stealth-label").textContent = state.stealth ? "Turn Lights On" : "Turn Lights Off";
+        $("btn-stealth").setAttribute("aria-label", state.stealth ? "Turn lights on" : "Turn lights off");
+        $("stealth-top-badge").classList.toggle("hidden", !state.stealth);
+        if (state.stealth) {
+          invokeSafe("set_stealth", { enabled: true });
+          showSnack("Turn Lights Off enabled.");
+        } else {
+          invokeSafe("set_stealth", { enabled: false });
+          emitKbLive();
+          emitChassisLive();
+          showSnack("Restored live lighting.");
+        }
+        kickAnim(true);
+      }
+
+      function cycleFnF12() {
+        const steps = [100, state.settings.dimPct, 0];
+        state.fnStep = (state.fnStep + 1) % 3;
+        const pct = steps[state.fnStep];
+        state.kb.bright = pct;
+        if (state.settings.fnMirror) state.ch.bright = pct;
+        markUnsaved();
+        emitKbBright(pct);
+        if (state.settings.fnMirror) emitChassisLive();
+        renderKeyboardPage();
+        renderChassisPowerPage();
+        showSnack(`Fn+F12 → ${pct === 100 ? "Full" : pct === 0 ? "Off" : `Night Dim (${pct}%)`}`);
+      }
+
+      async function restoreStockPowerSlots() {
+        const res = await invokeSafe("restore_stock_power_slots");
+        if (res === false) return;
+        state.pwr = structuredClone(STOCK_PWR_SLOTS).map((s) => ({ ...s, staged: false }));
+        recordPwr(state.pwr);
+        renderChassisPowerPage();
+        showSnack("Restored stock Power Button slots (0x5B–0x60).");
+      }
+
+      /* =======================================================================
+         12. EVENT WIRING & BOOTSTRAP
+         ======================================================================= */
+      $("tonal-grid").innerHTML = TONAL_SWATCHES.map((s) => `
+        <button type="button" class="tonal-opt" data-id="${s.id}">
+          <span class="swatch-dot" style="background:${s.hex || "linear-gradient(135deg,#4fb8c2,#957fc7)"};"></span>
+          <span>${s.name}</span>
+        </button>`).join("");
+      $("tonal-grid").querySelectorAll(".tonal-opt").forEach((b) => b.onclick = () => {
+        state.accentId = b.dataset.id; saveStore(); refreshAccent();
+      });
+      $("btn-accent-pop").onclick = (e) => { e.stopPropagation(); $("accent-popover").classList.toggle("hidden"); };
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#accent-popover") && !e.target.closest("#btn-accent-pop")) {
+          $("accent-popover").classList.add("hidden");
+        }
+      });
+
+      $("btn-save-flash").onclick = async () => {
+        if (state.stealth) { showSnack("Restore lighting before saving to flash."); return; }
+        const res = await invokeSafe("save_all_flash");
+        if (res === false) return;
+        markSaved();
+        showSnack("Saved keyboard and chassis lighting to laptop flash.");
+      };
+      $("btn-stealth").onclick = toggleStealth;
+
+      $("btn-new-theme").onclick = () => openThemeModal(-1);
+      document.querySelectorAll("#tm-tabs button").forEach((b) => b.onclick = () => setThemeModalTab(b.dataset.tab));
+      $("tm-name").onkeydown = (e) => { if (e.key === "Enter") $("btn-tm-save").click(); };
+      $("tm-kb-b-slider").oninput = (e) => { modalDraft.kb.bright = Number(e.target.value); $("tm-kb-b-val").textContent = `${modalDraft.kb.bright}%`; };
+      $("tm-ch-link").onchange = (e) => { modalDraft.ch.linked = e.target.checked; syncThemeModal(); };
+      $("tm-ch-b-slider").oninput = (e) => { modalDraft.ch.bright = Number(e.target.value); $("tm-ch-b-val").textContent = `${modalDraft.ch.bright}%`; };
+      $("btn-tm-cancel").onclick = closeThemeModal;
+      $("btn-tm-save").onclick = () => {
+        modalDraft.name = $("tm-name").value.trim() || modalDraft.name;
+        if (modalIdx >= 0) state.themes[modalIdx] = structuredClone(modalDraft);
+        else state.themes.push(structuredClone(modalDraft));
+        saveStore();
+        const isActive = modalDraft.id === state.activeThemeId;
+        const name = modalDraft.name;
+        closeThemeModal();
+        renderThemesPage();
+        renderMacrosPage();
+        window.rgbSyncExtrasThemes?.();
+        if (isActive) applyThemeByIndex(state.themes.findIndex((t) => t.id === state.activeThemeId));
+        else showSnack(`Saved theme "${name}".`);
+      };
+
+      // Keyboard page
+      $("btn-trigger-key").onclick = triggerKeypress;
+      $("btn-kb-resync").onclick = () => { animEpoch = performance.now(); kickAnim(true); showSnack("Animation phase re-synced."); };
+      $("kb-bright-slider").oninput = (e) => {
+        const v = Number(e.target.value);
+        state.kb.bright = v;
+        $("kb-bright-pct").textContent = `${v}%`;
+        markUnsaved();
+        kickAnim(true);
+        liveKbBright(v);
+      };
+      document.querySelectorAll("[data-kb-step]").forEach((b) => b.onclick = () => {
+        state.kb.bright = Number(b.dataset.kbStep);
+        markUnsaved();
+        emitKbBright(state.kb.bright);
+        renderKeyboardPage();
+      });
+      $("btn-test-fn-f12").onclick = cycleFnF12;
+      $("chk-mirror-chassis").onchange = (e) => {
+        state.settings.fnMirror = e.target.checked;
+        $("set-fn-mirror").checked = e.target.checked;
+        saveStore();
+      };
+
+      // Chassis & Power page
+      $("chk-ch-link").onchange = (e) => { state.ch.linked = e.target.checked; markUnsaved(); emitChassisLive(); renderChassisPowerPage(); };
+      $("ch-bright-slider").oninput = (e) => {
+        state.ch.bright = Number(e.target.value);
+        $("ch-bright-val").textContent = `${state.ch.bright}%`;
+        markUnsaved();
+        kickAnim(true);
+        liveCh();
+      };
+      $("btn-save-ch-61").onclick = async () => {
+        if (state.stealth) { showSnack("Restore lighting before saving to flash."); return; }
+        const res = await invokeSafe("save_chassis_nvram61", { ch: state.ch });
+        if (res === false) return;
+        showSnack("Chassis theme saved to NVRAM (0x61).");
+      };
+      $("btn-apply-all-pwr").onclick = async () => {
+        const staged = state.pwr.filter((s) => s.staged);
+        if (!staged.length) return;
+        const btn = $("btn-apply-all-pwr");
+        btn.disabled = true;
+        btn.textContent = "Writing…";
+        const res = await invokeSafe("apply_power_slots", { slots: staged });
+        if (res === false) { renderChassisPowerPage(); return; }
+        recordPwr(staged);
+        renderChassisPowerPage();
+        showSnack(`Committed ${staged.length} power slot(s) to NVRAM.`);
+      };
+      $("btn-restore-stock-pwr").onclick = (e) => confirmClick(e.currentTarget, restoreStockPowerSlots);
+
+      // Macros page
+      $("macro-hold-slider").oninput = (e) => {
+        state.holdMs = Number(e.target.value);
+        $("macro-hold-val").textContent = `${state.holdMs}ms`;
+        saveStore();
+      };
+
+      // Settings modal (fully wired to Rust backend)
+      const syncSettingsUi = () => {
+        $("set-autostart").checked = !!state.settings.autostart;
+        $("set-tray").checked = state.settings.tray !== false;
+        $("set-wake").checked = state.settings.wake !== false;
+        $("set-dim-slider").value = state.settings.dimPct;
+        const b = kbBrightBytes(state.settings.dimPct);
+        $("set-dim-hex").textContent = `${state.settings.dimPct}% → 0x${hexByte(b.b83)} (b79=0x${hexByte(b.b79)})`;
+        $("set-fn-mirror").checked = !!state.settings.fnMirror;
+      };
+      $("btn-open-settings").onclick = async () => {
+        syncSettingsUi();
+        $("settings-modal").classList.remove("hidden");
+        refreshHwStatus();
+        if (hasTauri) {
+          try {
+            const p = await inv("get_runtime_prefs");
+            state.settings.autostart = !!p.autostart;
+            state.settings.tray = !!p.tray;
+            state.settings.wake = !!p.wake;
+            syncSettingsUi();
+          } catch (_) {}
+        }
+      };
+      $("btn-close-settings").onclick = () => $("settings-modal").classList.add("hidden");
+      $("btn-refresh-hw").onclick = refreshHwStatus;
+      $("set-autostart").onchange = async (e) => {
+        const want = e.target.checked;
+        if (hasTauri) {
+          const res = await invokeSafe("set_autostart", { enabled: want });
+          if (res === false) { e.target.checked = !want; return; }
+        }
+        state.settings.autostart = want;
+        saveStore();
+      };
+      $("set-tray").onchange = (e) => {
+        state.settings.tray = e.target.checked;
+        if (hasTauri) inv("set_close_to_tray", { enabled: state.settings.tray }).catch(() => {});
+        saveStore();
+      };
+      $("set-wake").onchange = (e) => {
+        state.settings.wake = e.target.checked;
+        if (hasTauri) inv("set_reapply_on_wake", { enabled: state.settings.wake }).catch(() => {});
+        saveStore();
+      };
+      $("set-dim-slider").oninput = (e) => { state.settings.dimPct = Number(e.target.value); saveStore(); syncSettingsUi(); };
+      $("set-fn-mirror").onchange = (e) => {
+        state.settings.fnMirror = e.target.checked;
+        $("chk-mirror-chassis").checked = e.target.checked;
+        saveStore();
+      };
+      $("btn-set-restore-pwr").onclick = (e) => confirmClick(e.currentTarget, restoreStockPowerSlots);
+
+      // Modal backdrop click closes cleanly
+      ["theme-modal", "settings-modal"].forEach((id) => {
+        $(id).addEventListener("mousedown", (e) => {
+          if (e.target.id === id) {
+            if (id === "theme-modal") closeThemeModal();
+            else $(id).classList.add("hidden");
+          }
+        });
+      });
+
+      // Global shortcuts (fixed 1..4 range)
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeThemeModal();
+          $("settings-modal").classList.add("hidden");
+          $("accent-popover").classList.add("hidden");
+          return;
+        }
+        if (!$("theme-modal").classList.contains("hidden") || !$("settings-modal").classList.contains("hidden")) return;
+        const tag = e.target?.tagName;
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+        if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); goToPage(state.pageIdx + 1); }
+        else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); goToPage(state.pageIdx - 1); }
+        else if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); goToPage((state.pageIdx + (e.shiftKey ? 3 : 1)) % 4); }
+        else if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key >= "1" && e.key <= "4") { goToPage(Number(e.key) - 1); }
+        else if (!e.repeat && state.pageIdx === 1) { triggerKeypress(); }
+      });
+
+      // Dialog focus trapping & inert shell
+      ["theme-modal", "settings-modal"].forEach((id) => {
+        let opener = null;
+        new MutationObserver(() => {
+          const open = !$(id).classList.contains("hidden");
+          document.querySelector(".shell").inert = open;
+          if (open) {
+            opener = document.activeElement;
+            $(id).querySelector("input, button")?.focus();
+          } else {
+            opener?.focus();
+          }
+        }).observe($(id), { attributes: true, attributeFilter: ["class"] });
+      });
+
+      // Public bridge hooks for Rust & extras.js
+      window.rgb = { state, saveStore, esc, showSnack };
+      window.rgbMacro = executeMacroAction;
+      window.rgbTheme = (id) => {
+        const i = state.themes.findIndex((t) => String(t.id) === String(id));
+        if (i >= 0) applyThemeByIndex(i);
+      };
+      window.rgbFnF12 = cycleFnF12;
+      window.rgbRestore = () => {
+        if (state.stealth) invokeSafe("set_stealth", { enabled: true });
+        else { emitKbLive(); emitChassisLive(); }
+      };
+      window.rgbSyncAutostart = (val) => {
+        state.settings.autostart = !!val;
+        saveStore();
+        if (!$("settings-modal").classList.contains("hidden")) $("set-autostart").checked = !!val;
+      };
+
+      // Bootstrap
+      buildKeyboardDom();
+      try {
+        const localLast = JSON.parse(localStorage.getItem("rgb.last") || "null");
+        if (localLast?.kb && localLast?.ch) { state.kb = localLast.kb; state.ch = localLast.ch; }
+      } catch (_) {}
+      renderThemesPage();
+      renderKeyboardPage();
+      renderChassisPowerPage();
+      renderMacrosPage();
+      updateNavIndicator(0);
+      refreshAccent();
+      refreshHwStatus();
+
+      // Sync persisted Rust runtime preferences & last lighting once on startup
+      if (hasTauri) {
+        (async () => {
+          try {
+            await inv("set_close_to_tray", { enabled: state.settings.tray !== false });
+            await inv("set_reapply_on_wake", { enabled: state.settings.wake !== false });
+            const p = await inv("get_runtime_prefs");
+            state.settings.autostart = !!p.autostart;
+          } catch (_) {}
+          try {
+            const diskLast = JSON.parse(await inv("load_last"));
+            if (diskLast?.kb && diskLast?.ch) {
+              state.kb = diskLast.kb;
+              state.ch = diskLast.ch;
+              renderKeyboardPage();
+              renderChassisPowerPage();
+              refreshAccent();
+            }
+          } catch (_) {}
+          window.rgbRestore();
+          scheduleTraySync();
+        })();
+      }
+    })();
+  </script>
+  <script src="extras.js"></script>
+  <div id="boot" role="presentation">
+    <svg width="96" height="96" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="ico-grad-boot" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00f0f0"/>
+          <stop offset="55%" stop-color="#48b2ff"/>
+          <stop offset="100%" stop-color="#a860ff"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="#0d1016" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+      <rect class="ring" x="8" y="16" width="48" height="32" rx="16" fill="#05070a" stroke="url(#ico-grad-boot)" stroke-width="2.6"/>
+      <path class="head" d="M32 20c5.6 0 9.6 3.7 9.6 9.2 0 5.1-3.6 10.7-7.8 14.5-.8.7-1.4 1.1-1.8 1.1s-1-.4-1.8-1.1c-4.2-3.8-7.8-9.4-7.8-14.5 0-5.5 4-9.2 9.6-9.2z" fill="#131924" stroke="url(#ico-grad-boot)" stroke-width="1.8"/>
+      <path d="M24.8 31.8c1.4-2.8 3.9-4.5 5.8-4.1-.3 2.5-2.6 4.5-5.8 4.1zm14.4 0c-1.4-2.8-3.9-4.5-5.8-4.1.3 2.5 2.6 4.5 5.8 4.1z" fill="url(#ico-grad-boot)"/>
+    </svg>
+    <strong>m17 R2 RGB</strong>
+    <i></i>
+  </div>
+  <style>
+    #boot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#050608;color:#e8eaf0;font:600 17px system-ui;cursor:pointer;transition:opacity .28s ease}
+    #boot.done{opacity:0;pointer-events:none}
+    #boot .ring{opacity:0;animation:bootFade .45s ease-out both}
+    #boot .head{transform-box:fill-box;transform-origin:center;animation:bootPop .48s cubic-bezier(.2,.9,.3,1.25) .08s both}
+    #boot i{width:150px;height:3px;border-radius:3px;background:linear-gradient(90deg,#00f0f0,#48b2ff,#a860ff);transform-origin:left;animation:load .65s ease-out both}
+    @keyframes bootFade{from{opacity:0}to{opacity:1}}@keyframes bootPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}@keyframes load{from{transform:scaleX(0)}}
+  </style>
+  <script>
+    (() => {
+      const b = document.getElementById("boot");
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const end = () => { b.classList.add("done"); setTimeout(() => b.remove(), 300); };
+      if (reduce || document.hidden) { b.remove(); return; }
+      b.onclick = end;
+      setTimeout(end, 720);
+    })();
+  </script>
+</body>
+</html>
