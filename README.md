@@ -2,7 +2,7 @@
 
 Reverse-engineered USB HID protocol documentation for the **Alienware m17 R2**, plus a small Windows 10/11 desktop app built on top of it with Rust and Tauri v2.
 
-## Protocol docs (the main event)
+## Protocol docs
 
 If you're writing your own controller, OpenRGB plugin, script, or Linux/Windows tool, start here:
 
