@@ -1,0 +1,4 @@
+{"productName":"m17 R2 RGB","version":"0.1.0","identifier":"local.m17r2.rgb",
+ "build":{"frontendDist":"../ui"},
+ "app":{"withGlobalTauri":true,"windows":[{"title":"m17 R2 RGB","visible":false,"width":1200,"height":800}],"security":{"csp":null}},
+ "bundle":{"active":false,"icon":["icons/icon.ico"]}}
